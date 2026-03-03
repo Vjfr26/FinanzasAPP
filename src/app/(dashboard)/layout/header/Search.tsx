@@ -19,7 +19,7 @@ function Search() {
 
   // 🔍 Recursive search through menu
   const searchItems = (
-    items: (MenuItem | ChildItem)[],
+    items: ChildItem[],
     q: string,
     parentPath = ''
   ): SearchResult[] => {
@@ -52,7 +52,9 @@ function Search() {
   // Memoize filtered results
   const results = useMemo(() => {
     if (!query.trim()) return []
-    return searchItems(SidebarContent, query)
+    // Flat map the top-level sections' children to start searching
+    const allChildItems = SidebarContent.flatMap(item => item.children || [])
+    return searchItems(allChildItems, query)
   }, [query])
 
   return (
@@ -74,9 +76,8 @@ function Search() {
         />
       </div>
       <div
-        className={`absolute w-full  bg-background rounded-md top-11 z-10 start-0 shadow-md border border-border ${
-          Boolean(query) ? 'block' : 'hidden'
-        }`}>
+        className={`absolute w-full  bg-background rounded-md top-11 z-10 start-0 shadow-md border border-border ${Boolean(query) ? 'block' : 'hidden'
+          }`}>
         <SimpleBar className='h-72 p-4 custom-scroll'>
           {Boolean(results.length) ? (
             results.map((item, i) => (

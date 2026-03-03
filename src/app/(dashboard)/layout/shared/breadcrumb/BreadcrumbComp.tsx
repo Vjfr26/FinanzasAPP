@@ -1,6 +1,6 @@
 'use client'
 
-import CardBox from '@/app/components/shared/CardBox'
+import CardBox from '@/components/finance/common/CardBox'
 import Image from 'next/image'
 import Link from 'next/link'
 

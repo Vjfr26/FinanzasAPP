@@ -1,5 +1,19 @@
+export interface ChildItem {
+  id: string;
+  name: string;
+  title: string;
+  icon: string;
+  url: string;
+  children?: ChildItem[];
+}
+
+export interface MenuItem {
+  heading?: string;
+  children?: ChildItem[];
+}
+
 // sidebaritems.ts
-const SidebarContent = [
+const SidebarContent: MenuItem[] = [
   {
     heading: "Finanzas",
     children: [
