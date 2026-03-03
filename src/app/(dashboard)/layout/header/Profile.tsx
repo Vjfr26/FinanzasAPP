@@ -13,8 +13,16 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { useRouter } from 'next/navigation'
 
 const Profile = () => {
+  const router = useRouter()
+
+  const handleLogout = () => {
+    // Aquí se podría limpiar el estado local o las cookies si fuera necesario
+    router.push('/auth/login')
+  }
+
   return (
     <div className='relative group/menu ps-15 shrink-0'>
       <DropdownMenu>
@@ -48,7 +56,11 @@ const Profile = () => {
           <DropdownMenuSeparator className='my-2' />
 
           <div className='px-4'>
-            <Button variant='outline' className='w-full rounded-md border-error text-error hover:bg-error/5'>
+            <Button
+              variant='outline'
+              className='w-full rounded-md border-error text-error hover:bg-error/5 transition-all'
+              onClick={handleLogout}
+            >
               Cerrar Sesión
             </Button>
           </div>

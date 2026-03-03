@@ -22,7 +22,7 @@ const SidebarContent: MenuItem[] = [
         name: "Dashboard",
         title: "Dashboard",
         icon: "mdi:view-dashboard-outline",
-        url: "/",
+        url: "/overview",
       },
       {
         id: "nav_transactions",
