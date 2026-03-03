@@ -32,7 +32,7 @@ export default function AuthLayout({
                 </div>
 
                 <p className='text-center mt-8 text-sm text-muted-foreground'>
-                    © {new Date().getFullYear()} FinanzasAPP. Todos los derechos reservados.
+                    © {new Date().getFullYear()} Victecnology lda. Todos los derechos reservados.
                 </p>
             </div>
         </div>
