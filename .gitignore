@@ -48,3 +48,6 @@ screenshots/
 *.webp
 downloads/
 .env
+
+__pycache__/
+*.pyc
