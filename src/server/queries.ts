@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, ilike, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  accounts, apiTokens, budgets, categories, debts, goals, invoiceFiles, invoices, recurringRules, seasons, transactions,
+  accounts, apiTokens, budgets, categories, debts, goals, invoiceFiles, invoices, recurringRules, seasons, settings, transactions,
   type Currency, type Scope, type TransactionType,
 } from "@/db/schema";
 import { addDays, addMonths, endOfMonth, lastMonths, monthOf, startOfMonth, startOfYear, type Day } from "@/lib/finance/dates";
@@ -198,6 +198,9 @@ export const getGoals = (ctx: Context) => db().select().from(goals).where(eq(goa
 export const getTokens = (ctx: Context) =>
   db().select({ id: apiTokens.id, name: apiTokens.name, hint: apiTokens.hint, lastUsedAt: apiTokens.lastUsedAt, createdAt: apiTokens.createdAt })
     .from(apiTokens).where(eq(apiTokens.userId, ctx.userId)).orderBy(desc(apiTokens.createdAt));
+
+export const wantsReminders = async (ctx: Context) =>
+  (await db().select({ value: settings.emailReminders }).from(settings).where(eq(settings.userId, ctx.userId)))[0]?.value ?? false;
 
 export interface Upcoming {
   key: string;

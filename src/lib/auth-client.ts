@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_TWO_FACTOR_COOKIE: "La verificación ha caducado. Inicia sesión otra vez.",
   SESSION_EXPIRED: "Por seguridad, vuelve a iniciar sesión antes de hacer esto.",
   SESSION_NOT_FRESH: "Por seguridad, vuelve a iniciar sesión antes de hacer esto.",
+  BILLING_UNAVAILABLE: "No hemos podido cancelar tu suscripción, así que no se ha borrado nada. Inténtalo en unos minutos.",
   EMAIL_PASSWORD_SIGN_UP_DISABLED: "El registro está cerrado en este momento.",
 };
 

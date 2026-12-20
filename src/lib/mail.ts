@@ -11,7 +11,9 @@ export const mailAvailable = () => mailEnabled() || process.env.NODE_ENV !== "pr
 const escapeHtml = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
-export async function sendMail(to: string, subject: string, body: string, link: { label: string; url: string }) {
+const IGNORE = "Si no lo has pedido tú, ignora este mensaje.";
+
+export async function sendMail(to: string, subject: string, body: string, link: { label: string; url: string }, { lines = [], footer = IGNORE }: { lines?: string[]; footer?: string } = {}) {
   if (!mailEnabled()) {
     if (process.env.NODE_ENV !== "production") console.info(`\n[correo de desarrollo] ${subject}\n${link.url}\n`);
     return;
@@ -21,10 +23,10 @@ export async function sendMail(to: string, subject: string, body: string, link: 
     from: env().MAIL_FROM,
     to,
     subject,
-    text: `${body}\n\n${link.label}: ${link.url}\n\nSi no lo has pedido tú, ignora este mensaje.`,
+    text: [body, lines.map((line) => `- ${line}`).join("\n"), `${link.label}: ${link.url}`, footer].filter(Boolean).join("\n\n"),
     html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;color:#1e293b">
-<h1 style="font-size:20px">${escapeHtml(subject)}</h1><p>${escapeHtml(body)}</p>
+<h1 style="font-size:20px">${escapeHtml(subject)}</h1><p>${escapeHtml(body)}</p>${lines.length ? `<ul style="padding-left:20px;line-height:1.7">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
 <p style="margin:28px 0"><a href="${escapeHtml(link.url)}" style="background:#4f46e5;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${escapeHtml(link.label)}</a></p>
-<p style="color:#64748b;font-size:13px">Si no lo has pedido tú, ignora este mensaje.</p></div>`,
+<p style="color:#64748b;font-size:13px">${escapeHtml(footer)}</p></div>`,
   });
 }

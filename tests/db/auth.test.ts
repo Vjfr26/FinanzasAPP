@@ -7,6 +7,8 @@ vi.stubEnv("NODE_ENV", "production");
 vi.stubEnv("APP_URL", "http://localhost:3100");
 vi.stubEnv("SMTP_URL", "");
 vi.stubEnv("ALLOW_SIGNUP", "true");
+vi.stubEnv("GOOGLE_CLIENT_ID", "cliente-de-prueba");
+vi.stubEnv("GOOGLE_CLIENT_SECRET", "secreto-de-prueba");
 afterAll(() => vi.unstubAllEnvs());
 
 await prepareTestDatabase();
@@ -38,4 +40,16 @@ it("alta, acceso y límite de intentos contra la base de datos real", async () =
   let status = 0;
   for (let i = 0; i < 12 && status !== 429; i++) status = (await post("/sign-in/email", { ...person, password: "incorrecta-123" })).status;
   expect(status).toBe(429);
+});
+
+it("entrar con Google lleva a Google y vuelve a esta app, sin enviar el secreto", async () => {
+  const response = await post("/sign-in/social", { provider: "google", callbackURL: "/overview" });
+  const url = new URL((await response.json()).url);
+  expect(url.host).toBe("accounts.google.com");
+  expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:3100/api/auth/callback/google");
+  expect(url.searchParams.get("client_id")).toBe("cliente-de-prueba");
+  expect(url.searchParams.get("state")).toBeTruthy();
+  expect(url.href).not.toContain("secreto-de-prueba");
+  // Tras entrar, nunca se puede acabar en otra web.
+  expect((await post("/sign-in/social", { provider: "google", callbackURL: "https://malo.example" })).status).toBe(403);
 });

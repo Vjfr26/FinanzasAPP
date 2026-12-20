@@ -7,6 +7,7 @@ import { twoFactor } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "./env";
+import { closeBilling } from "@/server/billing";
 import { sha256, withinLimit } from "./limits";
 import { mailAvailable, mailEnabled, sendMail } from "./mail";
 
@@ -57,7 +58,18 @@ function createAuth() {
       config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
         ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET, disableSignUp: !config.ALLOW_SIGNUP } }
         : {},
-    user: { deleteUser: { enabled: true } },
+    user: {
+      deleteUser: {
+        enabled: true,
+        // Nunca se borra una cuenta dejando sus cobros en marcha.
+        beforeDelete: async ({ id }) => {
+          await closeBilling(id).catch((error) => {
+            console.error("No se ha podido cerrar la suscripción:", error instanceof Error ? error.message : error);
+            throw new APIError("SERVICE_UNAVAILABLE", { code: "BILLING_UNAVAILABLE", message: "No se ha podido cancelar la suscripción." });
+          });
+        },
+      },
+    },
     rateLimit: {
       enabled: process.env.NODE_ENV === "production",
       storage: "database",

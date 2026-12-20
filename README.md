@@ -21,7 +21,7 @@ npm run dev       # http://localhost:3000
 | `npm run db:generate` / `npm run db:migrate` | Crear / aplicar un cambio de la base de datos |
 | `npm run db:backup` | Copia de tu base de datos local en `backups/` |
 
-Sin `SMTP_URL`, en desarrollo los enlaces de los correos aparecen en la consola.
+Sin `SMTP_URL`, en desarrollo los enlaces de los correos aparecen en la consola. Con `SMTP_URL`, la app también avisa de los vencimientos a quien lo active en *Configuración*.
 
 ## Publicarla para otras personas
 
@@ -50,9 +50,23 @@ Antes de abrir el registro al público:
 - [ ] Completar `LEGAL_*` y revisar los textos de `/legal` con un profesional: son borradores.
 - [ ] Probar que llegan los correos de verificación y recuperación.
 - [ ] Probar a restaurar una copia.
-- [ ] Decidir precios y cobro: todavía no hay pagos integrados.
+- [ ] Decidir el precio y activar el cobro, si quieres cobrar (abajo).
 
 Si solo la vas a usar tú, crea tu cuenta y pon `ALLOW_SIGNUP=false`.
+
+### Cobrar una suscripción
+
+Sin claves de Stripe la app es gratis. Para cobrar:
+
+1. En [Stripe](https://dashboard.stripe.com), en modo de prueba, crea un producto con un precio periódico y copia su identificador (`price_…`) en `STRIPE_PRICE_ID`.
+2. Copia tu clave secreta en `STRIPE_SECRET_KEY`.
+3. Crea un webhook a `https://TU-DOMINIO/api/stripe/webhook` con los eventos `checkout.session.completed` y `customer.subscription.*`, y copia su secreto en `STRIPE_WEBHOOK_SECRET`.
+4. Activa el portal de clientes (*Ajustes › Facturación*) y limita a una suscripción por cliente (*Ajustes › Pagos › Checkout*).
+5. Pon tu correo en `FREE_ACCOUNT_EMAILS` para no pagarte a ti.
+
+Prueba un pago con la tarjeta `4242 4242 4242 4242` antes de pasar a las claves reales, y vacía entonces la tabla `subscriptions`: los clientes de prueba no existen en modo real.
+
+La prueba gratis (`TRIAL_DAYS`) cuenta desde el alta, también para quien ya tuviera cuenta. Al terminar, se puede ver y descargar todo, pero no añadir ni editar. El IVA depende de dónde estén tus clientes: consúltalo con tu gestor.
 
 ## Cómo está organizado
 

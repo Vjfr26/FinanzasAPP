@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { env } from "@/lib/env";
+import { billingEnabled, priceLabel } from "@/server/billing";
 import { getSession } from "@/server/context";
 
 const FEATURES = [
@@ -15,7 +16,8 @@ const FEATURES = [
 ];
 
 export default async function HomePage() {
-  const session = await getSession();
+  const [session, price] = await Promise.all([getSession(), priceLabel()]);
+  const trial = env().TRIAL_DAYS;
   const start = session ? { href: "/overview", label: "Ir a mi resumen" } : env().ALLOW_SIGNUP ? { href: "/auth/register", label: "Crear mi cuenta" } : { href: "/auth/login", label: "Iniciar sesión" };
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
@@ -25,6 +27,7 @@ export default async function HomePage() {
           <h1 className="mx-auto max-w-3xl text-balance text-4xl font-bold tracking-tight sm:text-6xl">Sabe siempre cuánto tienes y en qué se va</h1>
           <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground">Tus cuentas, gastos, facturas, deudas y metas, sin hojas de cálculo. Para tu vida personal y para tu negocio.</p>
           <Button asChild className="mt-8 h-12 px-6 text-base"><Link href={start.href}>{start.label}<ArrowRight aria-hidden /></Link></Button>
+          {!session && billingEnabled() && price && <p className="mt-4 text-muted-foreground">{trial > 0 ? `${trial} días gratis, sin tarjeta. Después, ${price}.` : `${price}.`} Cancela cuando quieras.</p>}
         </section>
         <section aria-label="Qué puedes hacer" className="grid gap-4 pb-20 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text }) => (

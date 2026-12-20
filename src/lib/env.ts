@@ -21,6 +21,14 @@ const schema = z
       .transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean)),
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
+    STRIPE_SECRET_KEY: optional,
+    STRIPE_PRICE_ID: optional,
+    STRIPE_WEBHOOK_SECRET: optional,
+    TRIAL_DAYS: z.preprocess((value) => value || undefined, z.coerce.number().int().min(0).max(365).default(30)),
+    FREE_ACCOUNT_EMAILS: z
+      .string()
+      .default("")
+      .transform((value) => value.toLowerCase().split(",").map((item) => item.trim()).filter(Boolean)),
     LEGAL_NAME: optional,
     LEGAL_TAX_ID: optional,
     LEGAL_ADDRESS: optional,
@@ -30,6 +38,10 @@ const schema = z
     const local = ["localhost", "127.0.0.1"].includes(new URL(value.APP_URL).hostname);
     if (!local && !value.APP_URL.startsWith("https://")) {
       ctx.addIssue({ code: "custom", path: ["APP_URL"], message: "fuera de este equipo debe usar https://" });
+    }
+    const stripe = ["STRIPE_SECRET_KEY", "STRIPE_PRICE_ID", "STRIPE_WEBHOOK_SECRET"] as const;
+    if (stripe.some((key) => value[key])) {
+      for (const key of stripe) if (!value[key]) ctx.addIssue({ code: "custom", path: [key], message: "falta; para cobrar hacen falta las tres claves de Stripe" });
     }
     // Con registro abierto al público, sin correo nadie podría verificar su cuenta ni recuperarla.
     if (!local && value.ALLOW_SIGNUP && !value.SMTP_URL) {

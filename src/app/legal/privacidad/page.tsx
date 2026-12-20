@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { DraftNotice, legalOwner } from "@/components/app/legal";
 import { env } from "@/lib/env";
+import { billingEnabled } from "@/server/billing";
 
 export const metadata = { title: "Política de privacidad" };
 
@@ -23,11 +24,13 @@ export default async function PrivacyPage() {
       <h2>Para qué y con qué base legal</h2>
       <ul>
         <li>Prestarte el servicio: ejecución del contrato (art. 6.1.b RGPD).</li>
+        {env().SMTP_URL && <li>Avisarte por correo de lo que vence, solo si lo activas: tu consentimiento, que puedes retirar en Configuración (art. 6.1.a RGPD).</li>}
+        {billingEnabled() && <li>Guardar las facturas de tu suscripción: obligación legal (art. 6.1.c RGPD).</li>}
         <li>Evitar accesos no autorizados y abusos: interés legítimo (art. 6.1.f RGPD).</li>
       </ul>
       <p>No vendemos tus datos, no hacemos publicidad con ellos y no tomamos decisiones automatizadas que te afecten legalmente.</p>
       <h2>Con quién los compartimos</h2>
-      <p>Solo con los proveedores necesarios para funcionar: alojamiento{env().SMTP_URL && ", envío de correo"}{env().GOOGLE_CLIENT_ID && " y, si eliges entrar con Google, Google"}. Los tipos de cambio se piden al Banco Central Europeo sin enviar ningún dato tuyo.</p>
+      <p>Solo con los proveedores necesarios para funcionar: alojamiento{env().SMTP_URL && ", envío de correo"}{billingEnabled() && ", cobros (Stripe, que recibe tu nombre, tu correo y los datos del pago; aquí no guardamos tu tarjeta)"}{env().GOOGLE_CLIENT_ID && " y, si eliges entrar con Google, Google"}. Los tipos de cambio se piden al Banco Central Europeo sin enviar ningún dato tuyo.</p>
       <h2>Cuánto tiempo</h2>
       <p>Mientras tengas la cuenta. Al eliminarla, tus datos se borran al momento de la aplicación y desaparecen de las copias de seguridad cuando estas caducan.</p>
       <h2>Tus derechos</h2>

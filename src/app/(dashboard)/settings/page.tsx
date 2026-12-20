@@ -1,16 +1,20 @@
 import { Download } from "lucide-react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app/shared";
+import { SubscriptionCard } from "@/components/app/subscription-card";
 import { ConfirmDialog } from "@/components/forms/form-dialog";
 import { DeleteAccountForm, OtherSessionsButton, PasswordForm, PreferencesForm, ProfileForm, TokenForm, TwoFactorSettings } from "@/components/forms/settings-forms";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { formatDay } from "@/lib/finance/dates";
+import { mailEnabled } from "@/lib/mail";
 import { deleteToken } from "@/server/actions/settings";
+import { billingEnabled, getPlan, priceLabel, refreshPlan } from "@/server/billing";
 import { getSession } from "@/server/context";
-import { pageContext } from "@/server/page";
-import { getTokens } from "@/server/queries";
+import { pageContext, type SearchParams } from "@/server/page";
+import { getTokens, wantsReminders } from "@/server/queries";
 
 export const metadata = { title: "Configuración" };
 
@@ -21,11 +25,20 @@ const device = (agent: string | null | undefined) => {
   return [find(NAMES), find(SYSTEMS)].filter(Boolean).join(" en ") || "Dispositivo desconocido";
 };
 
-export default async function SettingsPage() {
+async function Subscription({ userId, local }: { userId: string; local: (date: Date) => string }) {
+  const [plan, price] = await Promise.all([getPlan(userId), priceLabel()]);
+  return plan.state === "free" ? null : <SubscriptionCard plan={plan} price={price} until={plan.renewsOn && local(plan.renewsOn)} />;
+}
+
+export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await pageContext();
+  if (billingEnabled() && (await searchParams).suscripcion === "lista") {
+    await refreshPlan(ctx.userId).catch(() => {}); // si Stripe no responde, llegará su aviso
+    redirect("/settings#suscripcion");
+  }
   const requestHeaders = await headers();
-  const [session, sessions, logins, tokens] = await Promise.all([
-    getSession(), auth().api.listSessions({ headers: requestHeaders }), auth().api.listUserAccounts({ headers: requestHeaders }), getTokens(ctx),
+  const [reminders, session, sessions, logins, tokens] = await Promise.all([
+    mailEnabled() ? wantsReminders(ctx) : null, getSession(), auth().api.listSessions({ headers: requestHeaders }), auth().api.listUserAccounts({ headers: requestHeaders }), getTokens(ctx),
   ]);
   const hasPassword = logins.some((l) => l.providerId === "credential");
   const local = (date: Date) => formatDay(new Intl.DateTimeFormat("en-CA", { timeZone: ctx.timeZone }).format(date));
@@ -34,7 +47,8 @@ export default async function SettingsPage() {
       <PageHeader title="Configuración" description="Tu perfil, tu seguridad y tus datos." />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card><CardTitle>Perfil</CardTitle><ProfileForm name={session!.user.name} email={session!.user.email} /></Card>
-        <Card><CardTitle>Preferencias</CardTitle><PreferencesForm baseCurrency={ctx.baseCurrency} timeZone={ctx.timeZone} /></Card>
+        <Card><CardTitle>Preferencias</CardTitle><PreferencesForm baseCurrency={ctx.baseCurrency} timeZone={ctx.timeZone} reminders={reminders} /></Card>
+        <Subscription userId={ctx.userId} local={local} />
 
         <Card id="seguridad" className="scroll-mt-20">
           <CardTitle action={session!.user.twoFactorEnabled ? <Badge tone="success">Activada</Badge> : <Badge>Desactivada</Badge>}>Verificación en dos pasos</CardTitle>

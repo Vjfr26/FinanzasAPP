@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { databaseError, describeError } from "@/lib/log";
+import { canWrite, PLAN_ENDED } from "./billing";
 import { getContext, type Context } from "./context";
 
 z.config(z.locales.es());
@@ -35,8 +36,11 @@ export function toFailure(error: unknown): Extract<ActionResult, { ok: false }> 
   return { ok: false, error: `Algo ha fallado y no se ha guardado nada. Código: ${id}` };
 }
 
-/** Envuelve una operación: exige sesión, valida la entrada y traduce los errores. */
-export function action<S extends z.ZodType, T>(schema: S, run: (input: z.output<S>, ctx: Context) => Promise<T>) {
+/**
+ * Envuelve una operación: exige sesión, valida la entrada y traduce los errores.
+ * `readOnlyPlan`: también se permite cuando la prueba o la suscripción ha terminado.
+ */
+export function action<S extends z.ZodType, T>(schema: S, run: (input: z.output<S>, ctx: Context) => Promise<T>, options: { readOnlyPlan?: boolean } = {}) {
   return async (input: z.input<S>): Promise<ActionResult<T>> => {
     const ctx = await getContext();
     if (!ctx) return { ok: false, error: "Tu sesión ha caducado. Vuelve a iniciar sesión." };
@@ -47,6 +51,7 @@ export function action<S extends z.ZodType, T>(schema: S, run: (input: z.output<
       return { ok: false, error: Object.values(fields)[0], fields };
     }
     try {
+      if (!options.readOnlyPlan && !(await canWrite(ctx.userId))) return { ok: false, error: PLAN_ENDED };
       const data = await run(parsed.data, ctx);
       revalidatePath("/", "layout");
       return { ok: true, data };

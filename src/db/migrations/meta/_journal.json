@@ -15,6 +15,13 @@
       "when": 1797758565783,
       "tag": "0001_identificadores_de_acceso",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797765310142,
+      "tag": "0002_avisos_y_suscripciones",
+      "breakpoints": true
     }
   ]
 }

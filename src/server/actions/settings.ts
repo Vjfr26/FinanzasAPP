@@ -6,8 +6,9 @@ import { z } from "zod";
 import { db } from "@/db";
 import { accounts, apiTokens, categories, settings } from "@/db/schema";
 import { sha256 } from "@/lib/limits";
+import { mailEnabled } from "@/lib/mail";
 import { action, UserError } from "../action";
-import { accountType, currency, id, money, name, timeZone } from "../fields";
+import { accountType, checkbox, currency, id, money, name, timeZone } from "../fields";
 import { DEFAULT_CATEGORIES } from "../defaults";
 
 export const completeOnboarding = action(
@@ -26,11 +27,13 @@ export const completeOnboarding = action(
       });
     });
   },
+  { readOnlyPlan: true },
 );
 
-export const savePreferences = action(z.object({ baseCurrency: currency, timeZone }), async (input, ctx) => {
-  await db().update(settings).set(input).where(eq(settings.userId, ctx.userId));
-});
+export const savePreferences = action(z.object({ baseCurrency: currency, timeZone, emailReminders: checkbox }), async ({ emailReminders, ...input }, ctx) => {
+  // Sin correo configurado la casilla no se muestra, así que no se toca lo que hubiera.
+  await db().update(settings).set(mailEnabled() ? { ...input, emailReminders } : input).where(eq(settings.userId, ctx.userId));
+}, { readOnlyPlan: true });
 
 /** Devuelve la clave una única vez; después solo existe su hash. */
 export const createToken = action(z.object({ name: name(40) }), async (input, ctx) => {
@@ -43,4 +46,4 @@ export const createToken = action(z.object({ name: name(40) }), async (input, ct
 
 export const deleteToken = action(z.object({ id }), async ({ id }, ctx) => {
   await db().delete(apiTokens).where(and(eq(apiTokens.userId, ctx.userId), eq(apiTokens.id, id)));
-});
+}, { readOnlyPlan: true });

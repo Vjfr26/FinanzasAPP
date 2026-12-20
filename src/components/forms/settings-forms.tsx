@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import type { Currency } from "@/db/schema";
 import { authClient, authMessage } from "@/lib/auth-client";
+import { openBilling } from "@/server/actions/billing";
 import { createToken, savePreferences } from "@/server/actions/settings";
-import { FormErrors, SelectField, TextField } from "./fields";
+import { CheckField, FormErrors, SelectField, TextField } from "./fields";
 import { readForm, SubmitButton, useAction } from "./form-dialog";
 import { CurrencyOptions, TimeZoneField } from "./onboarding-form";
 
@@ -68,13 +69,15 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
   );
 }
 
-export function PreferencesForm({ baseCurrency, timeZone }: { baseCurrency: Currency; timeZone: string }) {
+/** `reminders` es null si la app no puede enviar correos. */
+export function PreferencesForm({ baseCurrency, timeZone, reminders }: { baseCurrency: Currency; timeZone: string; reminders: boolean | null }) {
   const { run, pending, errors } = useAction(savePreferences, { success: "Preferencias guardadas" });
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run(readForm(e.currentTarget)); }}>
       <FormErrors value={errors}>
         <SelectField name="baseCurrency" label="Moneda principal" hint="Los totales se convierten a ella con el tipo del Banco Central Europeo." defaultValue={baseCurrency}><CurrencyOptions /></SelectField>
         <TimeZoneField defaultValue={timeZone} />
+        {reminders !== null && <CheckField name="emailReminders" label="Avísame por correo de lo que vence" hint="Un resumen tres días antes de cada pago y cuando vence una factura o una cuota." defaultChecked={reminders} />}
       </FormErrors>
       <SubmitButton pending={pending}>Guardar</SubmitButton>
     </form>
@@ -177,6 +180,12 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
       </Dialog>
     </>
   );
+}
+
+/** Lleva a la página segura de Stripe. */
+export function BillingButton({ children }: { children: string }) {
+  const { run, pending } = useAction(openBilling, { onSuccess: (url) => window.location.assign(String(url)) });
+  return <SubmitButton type="button" pending={pending} onClick={() => run({})}>{children}</SubmitButton>;
 }
 
 export function TokenForm() {

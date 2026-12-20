@@ -157,6 +157,22 @@ export const settings = pgTable("settings", {
   baseCurrency: currencyEnum("base_currency").notNull().default("EUR"),
   timeZone: text("time_zone").notNull().default("Europe/Lisbon"),
   onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+  /** Aviso por correo de lo que vence. Apagado hasta que la persona lo pide. */
+  emailReminders: boolean("email_reminders").notNull().default(false),
+  lastReminderOn: day("last_reminder_on"),
+  updatedAt: updatedAt(),
+});
+
+/** Copia del estado de la suscripción en Stripe. Nunca hay datos de tarjetas. */
+export const subscriptions = pgTable("subscriptions", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  customerId: text("customer_id").notNull().unique(),
+  status: text("status"),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
 

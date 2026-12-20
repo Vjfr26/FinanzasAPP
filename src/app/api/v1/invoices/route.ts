@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { apiTokens } from "@/db/schema";
 import { sha256, withinLimit } from "@/lib/limits";
 import { toFailure } from "@/server/action";
+import { canWrite, PLAN_ENDED } from "@/server/billing";
 import { currency, day, name, optionalDay, positiveMoney } from "@/server/fields";
 import { assertPdf, upsertInvoices } from "@/server/invoices";
 
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Datos no válidos.", issues: parsed.error.issues.slice(0, 20).map((i) => ({ path: i.path.join("."), message: i.message })) }, { status: 422 });
   }
   try {
+    if (!(await canWrite(owner.userId))) return fail(402, PLAN_ENDED);
     const result = await upsertInvoices(
       owner.userId,
       parsed.data.invoices.map(({ amount, pdfBase64, ...invoice }) => {
