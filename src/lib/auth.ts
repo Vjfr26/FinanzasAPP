@@ -84,6 +84,8 @@ function createAuth() {
     },
     advanced: {
       cookiePrefix: "finanzas",
+      // Sin fijarlo, la librería apaga esta protección si el servidor tiene una variable TEST.
+      disableOriginCheck: false,
       database: { generateId: "uuid" },
       ipAddress: { trustedProxies: config.TRUSTED_PROXIES },
     },

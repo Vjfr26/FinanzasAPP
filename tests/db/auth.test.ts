@@ -53,3 +53,16 @@ it("entrar con Google lleva a Google y vuelve a esta app, sin enviar el secreto"
   // Tras entrar, nunca se puede acabar en otra web.
   expect((await post("/sign-in/social", { provider: "google", callbackURL: "https://malo.example" })).status).toBe(403);
 });
+
+it("rechaza las peticiones con sesión que llegan desde otra web", async () => {
+  const signOut = (origin: string) =>
+    auth().handler(
+      new Request("http://localhost:3100/api/auth/sign-out", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: origin, Cookie: "finanzas.session_token=x", "X-Forwarded-For": "203.0.113.8" },
+        body: "{}",
+      }),
+    );
+  expect((await signOut("https://malo.example")).status).toBe(403);
+  expect((await signOut("http://localhost:3100")).status).toBe(200);
+});
