@@ -19,7 +19,9 @@ La app no arranca en público con cobro activado si faltan los datos del respons
 
 ## Qué te toca a ti
 
-- Rellenar `LEGAL_NAME` (tu nombre legal, no solo VicTecnology), `LEGAL_TAX_ID`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` y `LEGAL_PHONE`.
+- Rellenar tus datos con `npm run datos`. Mientras VicTecnology no sea una sociedad registrada, el responsable eres tú: tu nombre legal y tu NIF. Se ven en los textos legales, pero se pide a los buscadores que no los muestren.
+- ⚠️ Tener la actividad abierta en Finanças, con un código que cubra la venta de software, antes del primer cobro real.
+- Si más adelante creas la empresa, cambia los datos con `npm run datos`, corrige «trabajador independiente» en `src/app/legal/aviso` y `src/app/legal/identificacao`, avisa a los clientes y cambia el titular en Stripe.
 - Registrarte en [livroreclamacoes.pt](https://www.livroreclamacoes.pt) como prestador y responder en 15 días hábiles.
 - ⚠️ **Facturas.** Los recibos de Stripe no son facturas válidas en Portugal. Emite una factura-recibo por cada cobro en el Portal das Finanças o con un programa certificado que se conecte a Stripe.
 - ⚠️ **IVA.** Confirma si sigues en el régimen de exención (art. 53 del CIVA). Al vender a consumidores de otros países de la UE, a partir de 10.000 € al año se paga el IVA del país del cliente (régimen OSS). Fuera de la UE, cada país tiene sus reglas.
