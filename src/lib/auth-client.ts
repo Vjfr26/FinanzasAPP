@@ -28,3 +28,11 @@ export function authMessage(error: { code?: string; status?: number } | null): s
   if (error?.status === 429) return "Demasiados intentos. Espera unos minutos y vuelve a probar.";
   return (error?.code && MESSAGES[error.code]) || "No se ha podido completar. Inténtalo de nuevo.";
 }
+
+/** Motivo por el que Google devolvió a la persona sin entrar. */
+export function googleMessage(code: string): string {
+  if (code === "account_not_linked") return "Ya hay una cuenta con ese correo, pero sin confirmar. Entra con tu contraseña y confirma el correo: después podrás usar Google.";
+  if (code === "signup_disabled") return "El registro está cerrado y no hay ninguna cuenta con ese correo de Google.";
+  if (code === "access_denied") return "Has cancelado el acceso con Google.";
+  return "No se ha podido entrar con Google. Inténtalo de nuevo.";
+}

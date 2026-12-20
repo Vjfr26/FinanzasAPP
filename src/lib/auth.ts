@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
+import { lt } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "./env";
@@ -56,8 +57,11 @@ function createAuth() {
     },
     socialProviders:
       config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
-        ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET, disableSignUp: !config.ALLOW_SIGNUP } }
+        ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET, disableSignUp: !config.ALLOW_SIGNUP, prompt: "select_account", mapProfileToUser: () => ({ image: undefined }) } } // no guardamos la foto: no se usa
         : {},
+    account: { encryptOAuthTokens: true },
+    // Cada acceso nuevo limpia las sesiones caducadas: la IP y el navegador no se guardan más de lo prometido.
+    databaseHooks: { session: { create: { after: async () => void (await db().delete(schema.session).where(lt(schema.session.expiresAt, new Date()))) } } },
     user: {
       deleteUser: {
         enabled: true,

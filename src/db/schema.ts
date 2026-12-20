@@ -172,6 +172,9 @@ export const subscriptions = pgTable("subscriptions", {
   status: text("status"),
   currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  /** Cuándo se contrató: desde aquí cuentan los 14 días para desistir. */
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

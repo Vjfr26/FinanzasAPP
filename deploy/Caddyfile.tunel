@@ -1,0 +1,21 @@
+# Detrás de un túnel de Cloudflare: el HTTPS lo pone Cloudflare y solo este equipo llega a este puerto.
+{
+	auto_https off
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+:8080 {
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000 {
+		# Sustituye lo que mande el visitante: así el límite de intentos usa su IP real.
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Forwarded-Proto https
+	}
+}

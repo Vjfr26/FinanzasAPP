@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app/shared";
+import { LegalLinks } from "@/components/app/legal";
 import { SubscriptionCard } from "@/components/app/subscription-card";
 import { ConfirmDialog } from "@/components/forms/form-dialog";
 import { DeleteAccountForm, OtherSessionsButton, PasswordForm, PreferencesForm, ProfileForm, TokenForm, TwoFactorSettings } from "@/components/forms/settings-forms";
@@ -25,9 +26,9 @@ const device = (agent: string | null | undefined) => {
   return [find(NAMES), find(SYSTEMS)].filter(Boolean).join(" en ") || "Dispositivo desconocido";
 };
 
-async function Subscription({ userId, local }: { userId: string; local: (date: Date) => string }) {
+async function Subscription({ userId, holder, local }: { userId: string; holder: string; local: (date: Date) => string }) {
   const [plan, price] = await Promise.all([getPlan(userId), priceLabel()]);
-  return plan.state === "free" ? null : <SubscriptionCard plan={plan} price={price} until={plan.renewsOn && local(plan.renewsOn)} />;
+  return plan.state === "free" ? null : <SubscriptionCard plan={plan} price={price} until={plan.renewsOn && local(plan.renewsOn)} withdrawUntil={plan.withdrawUntil && local(plan.withdrawUntil)} holder={holder} />;
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -48,7 +49,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card><CardTitle>Perfil</CardTitle><ProfileForm name={session!.user.name} email={session!.user.email} /></Card>
         <Card><CardTitle>Preferencias</CardTitle><PreferencesForm baseCurrency={ctx.baseCurrency} timeZone={ctx.timeZone} reminders={reminders} /></Card>
-        <Subscription userId={ctx.userId} local={local} />
+        <Subscription userId={ctx.userId} holder={`${session!.user.name} (${session!.user.email})`} local={local} />
 
         <Card id="seguridad" className="scroll-mt-20">
           <CardTitle action={session!.user.twoFactorEnabled ? <Badge tone="success">Activada</Badge> : <Badge>Desactivada</Badge>}>Verificación en dos pasos</CardTitle>
@@ -94,6 +95,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
         </Card>
         <Card className="border-red-300 dark:border-red-900"><CardTitle>Eliminar la cuenta</CardTitle><DeleteAccountForm hasPassword={hasPassword} /></Card>
       </div>
+      <LegalLinks className="mt-8 text-sm text-muted-foreground" />
     </>
   );
 }

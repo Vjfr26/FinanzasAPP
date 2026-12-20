@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { authClient, authMessage } from "@/lib/auth-client";
+import { authClient, authMessage, googleMessage } from "@/lib/auth-client";
 import { CheckField, TextField } from "./fields";
 import { SubmitButton } from "./form-dialog";
 
@@ -47,22 +47,46 @@ function Done({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function GoogleButton({ next }: { next: string }) {
-  const [error, setError] = useState("");
+const Terms = () => (
+  <p className="text-xs text-muted-foreground">Al crear una cuenta aceptas los <Link href="/legal/terminos" className={linkClass}>términos</Link> y la <Link href="/legal/privacidad" className={linkClass}>política de privacidad</Link>.</p>
+);
+
+const GoogleLogo = () => (
+  <svg viewBox="0 0 48 48" aria-hidden>
+    <path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z" />
+    <path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z" />
+    <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" />
+  </svg>
+);
+
+/** Va antes del formulario: es el camino más corto. Sirve igual para entrar y para registrarse. */
+function GoogleButton({ next, failed }: { next: string; failed?: string }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(failed ? googleMessage(failed) : "");
   const start = async () => {
-    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: next });
-    if (error) setError(authMessage(error));
+    setPending(true);
+    setError("");
+    try {
+      const { error } = await authClient.signIn.social({ provider: "google", callbackURL: next, newUserCallbackURL: "/bienvenida", errorCallbackURL: "/auth/login" });
+      if (!error) return; // el navegador ya va camino de Google
+      setError(authMessage(error));
+    } catch {
+      setError("No hay conexión con el servidor. Inténtalo de nuevo.");
+    }
+    setPending(false);
   };
   return (
-    <div className="mt-4 space-y-3">
-      <p className="text-center text-xs text-muted-foreground">o</p>
-      <Button variant="outline" className="w-full" onClick={start}>Continuar con Google</Button>
+    <div className="mb-5 space-y-4">
+      <Button variant="outline" className="w-full" disabled={pending} onClick={start}><GoogleLogo />Continuar con Google</Button>
       <ErrorNote>{error}</ErrorNote>
+      <Terms />
+      <p className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">o con tu correo</p>
     </div>
   );
 }
 
-export function LoginForm({ next, google, signup }: { next: string; google: boolean; signup: boolean }) {
+export function LoginForm({ next, google, signup, failed }: { next: string; google: boolean; signup: boolean; failed?: string }) {
   const router = useRouter();
   const { pending, error, onSubmit } = useSubmit(async (data) => {
     const { data: result, error } = await authClient.signIn.email({
@@ -78,6 +102,7 @@ export function LoginForm({ next, google, signup }: { next: string; google: bool
   return (
     <>
       <Title title="Te damos la bienvenida">Entra para ver tus finanzas.</Title>
+      {google && <GoogleButton next={next} failed={failed} />}
       <form onSubmit={onSubmit} className="space-y-4">
         <TextField name="email" label="Correo electrónico" type="email" autoComplete="email" required autoFocus />
         <TextField name="password" label="Contraseña" type="password" autoComplete="current-password" required hint={<Link href="/auth/forgot-password" className={linkClass}>¿Has olvidado la contraseña?</Link>} />
@@ -85,7 +110,6 @@ export function LoginForm({ next, google, signup }: { next: string; google: bool
         <ErrorNote>{error}</ErrorNote>
         <SubmitButton pending={pending} className="w-full">Iniciar sesión</SubmitButton>
       </form>
-      {google && <GoogleButton next={next} />}
       {signup && <p className="mt-6 text-center text-muted-foreground">¿No tienes cuenta? <Link href="/auth/register" className={linkClass}>Crear una cuenta</Link></p>}
     </>
   );
@@ -110,15 +134,15 @@ export function RegisterForm({ google, verifyEmail }: { google: boolean; verifyE
   return (
     <>
       <Title title="Crea tu cuenta">En un minuto tendrás tus cuentas a la vista.</Title>
+      {google && <GoogleButton next="/bienvenida" />}
       <form onSubmit={onSubmit} className="space-y-4">
         <TextField name="name" label="Nombre" autoComplete="name" maxLength={80} required autoFocus />
         <TextField name="email" label="Correo electrónico" type="email" autoComplete="email" required />
         <TextField name="password" label="Contraseña" type="password" autoComplete="new-password" minLength={10} maxLength={128} required hint="Al menos 10 caracteres. Una frase larga es más segura y más fácil de recordar." />
-        <p className="text-xs text-muted-foreground">Al crear la cuenta aceptas los <Link href="/legal/terminos" className={linkClass}>términos</Link> y la <Link href="/legal/privacidad" className={linkClass}>política de privacidad</Link>.</p>
+        {!google && <Terms />}
         <ErrorNote>{error}</ErrorNote>
         <SubmitButton pending={pending} className="w-full">Crear cuenta</SubmitButton>
       </form>
-      {google && <GoogleButton next="/bienvenida" />}
       <p className="mt-6 text-center text-muted-foreground">¿Ya tienes cuenta? <Link href="/auth/login" className={linkClass}>Iniciar sesión</Link></p>
     </>
   );

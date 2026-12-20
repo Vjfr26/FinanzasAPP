@@ -1,0 +1,8 @@
+# Cópialo a ~/.cloudflared/sitio-finanzas.yml y cambia ID por el que da "cloudflared tunnel create finanzas".
+tunnel: ID
+credentials-file: /home/USUARIO/.cloudflared/ID.json
+
+ingress:
+  - hostname: finanzas.victecnology.com
+    service: http://127.0.0.1:8310
+  - service: http_status:404

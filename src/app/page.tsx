@@ -1,6 +1,7 @@
 import { ArrowRight, BellRing, FileUp, Goal, Lock, Repeat, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Credits } from "@/components/app/credits";
+import { LegalLinks } from "@/components/app/legal";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { env } from "@/lib/env";
@@ -38,7 +39,7 @@ export default async function HomePage() {
       </main>
       <footer className="flex flex-wrap justify-between gap-4 border-t py-6 text-muted-foreground">
         <span><Credits /></span>
-        <span className="flex gap-4"><Link href="/legal/privacidad" className="hover:underline">Privacidad</Link><Link href="/legal/terminos" className="hover:underline">Términos</Link></span>
+        <LegalLinks />
       </footer>
     </div>
   );
