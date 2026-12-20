@@ -66,7 +66,7 @@ it("pagar activa, cancelar mantiene el acceso hasta el final y después lo corta
   await openBilling({});
   await openBilling({});
   expect(stripe.calls.filter((c) => c.path === "/v1/customers" && c.method === "POST")).toHaveLength(1);
-  const checkout = stripe.calls.find((c) => c.path === "/v1/checkout/sessions")!;
+  const checkout = stripe.calls.find((c) => c.method === "POST" && c.path === "/v1/checkout/sessions")!;
   expect(checkout.body.get("customer")).toBe("cus_ana");
   expect(checkout.body.get("line_items[0][price]")).toBe("price_prueba");
   expect(await state()).toBe("ended"); // abrir la página de pago no da acceso
