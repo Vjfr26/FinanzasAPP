@@ -1,0 +1,13 @@
+# Solo entra en la imagen lo que hace falta para compilar.
+*
+!package.json
+!package-lock.json
+!next.config.mjs
+!postcss.config.*
+!tsconfig.json
+!public
+!src
+!scripts
+**/.env*
+**/*.db
+**/.DS_Store

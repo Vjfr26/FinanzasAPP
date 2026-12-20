@@ -1,0 +1,6 @@
+ALTER TABLE "auth_account" ALTER COLUMN "id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
+ALTER TABLE "rate_limit" ALTER COLUMN "id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
+ALTER TABLE "session" ALTER COLUMN "id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
+ALTER TABLE "two_factor" ALTER COLUMN "id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
+ALTER TABLE "user" ALTER COLUMN "id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
+ALTER TABLE "verification" ALTER COLUMN "id" SET DEFAULT gen_random_uuid()::text;

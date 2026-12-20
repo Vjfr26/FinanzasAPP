@@ -1,86 +1,81 @@
-# FinanzasAPP 🚀
+# FinanzasAPP
 
-FinanzasAPP is a professional, high-performance financial management web application built with **Next.js 16**, **React 19**, and **Tailwind CSS 4**. It provides a comprehensive suite of tools for tracking personal and business finances, featuring a powerful recurring transactions engine, dynamic balance calculations, and seasonal budget management.
+Cuentas, movimientos, suscripciones, facturas, presupuestos, metas, deudas e inversiones en un solo sitio. Cada persona tiene su cuenta y solo ve sus datos.
 
-## ✨ Key Features
+**Tecnología:** Next.js 16, React 19, TypeScript, PostgreSQL 18, Drizzle, Better Auth y Tailwind 4.
 
-### 🏦 Account Management
-- Support for multiple account types: **Cash, Bank, and Credit Cards**.
-- Automated derived balance calculation (Initial Balance + Transactions).
-- Multi-currency support (**MXN, USD, EUR, GBP**).
-- Personal and Business scope separation.
+## Usarla en tu ordenador
 
-### 🔄 Advanced Recurring Transactions
-- **Dynamic Generation**: Recurring transactions are generated on-the-fly, avoiding database bloat while allowing for future projection.
-- **Flexible Frequencies**: Daily, Weekly, Monthly, and Yearly intervals.
-- **Weekend Adjustments**: Smart handling of transactions falling on weekends (Previous Friday or Next Monday).
-- **Season Dependency**: Rules can be linked to specific "Work Seasons," automatically pausing during off-seasons.
+Necesitas Node 22 o superior y Docker.
 
-### 📊 Dashboard & Analytics
-- Real-time financial overview with **ApexCharts** visualization.
-- Monthly stats (Income, Expense, Balance) per scope.
-- Categorized spending breakdown.
-
-### 📅 Smart Date Utilities
-- Custom weekend adjustment logic.
-- Intelligent interval addition (handling differing month lengths).
-- Seasonal active/inactive checking.
-
-## 🛠️ Tech Stack
-
-- **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
-- **UI Logic**: [React 19](https://react.dev/)
-- **State Management**: [Zustand 5](https://github.com/pmndrs/zustand) with Persistence & Migration.
-- **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
-- **Components**: [Radix UI](https://www.radix-ui.com/) primitives.
-- **Icons**: [Lucide React](https://lucide.dev/) & [Tabler Icons](https://tabler-icons.io/).
-- **Charts**: [ApexCharts](https://apexcharts.com/).
-
-## 📁 Project Structure
-
-```text
-src/
-├── app/               # Next.js App Router (Dashboard, Accounts, Settings)
-├── components/        # UI Components (Finance specialized & shadcn/ui)
-├── lib/               # Shared utilities (dateUtils, utils)
-├── services/          # Data services (Seed data, API logic)
-├── store/             # Zustand Store (Atomic actions & derived selectors)
-└── types/             # TypeScript interfaces and types
+```bash
+npm install
+npm run setup     # crea .env con claves seguras, arranca la base de datos y la prepara
+npm run dev       # http://localhost:3000
 ```
 
-## 🚀 Getting Started
+| Comando | Qué hace |
+|---|---|
+| `npm run check` | Linter, tipos y pruebas (necesita la base de datos en marcha) |
+| `npm run build && npm run test:e2e` | Pruebas en un navegador real, con una base de datos aparte |
+| `npm run db:generate` / `npm run db:migrate` | Crear / aplicar un cambio de la base de datos |
+| `npm run db:backup` | Copia de tu base de datos local en `backups/` |
 
-### Prerequisites
-- Node.js 20+ 
-- npm / pnpm / yarn
+Sin `SMTP_URL`, en desarrollo los enlaces de los correos aparecen en la consola.
 
-### Installation
+## Publicarla para otras personas
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Vjfr26/FinanzasAPP.git
-   cd FinanzasAPP
-   ```
+En un servidor con Docker y un dominio que apunte a él:
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+```bash
+cp .env.example .env.prod && chmod 600 .env.prod
+```
 
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
+Rellena al menos `DOMAIN`, `POSTGRES_PASSWORD` (`openssl rand -hex 32`), `BETTER_AUTH_SECRET` (`openssl rand -base64 48`) y `SMTP_URL`. Después:
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
 
-## 🧠 State Architecture
+Arranca Caddy (HTTPS automático), la app, la base de datos sin puertos públicos, las migraciones y una copia diaria en `backups/`. Llévate esas copias a otro sitio, cifradas.
 
-FinanzasAPP uses a **Selector-based state architecture**. Instead of storing derived values like balances or generated transactions in the store, they are calculated in real-time via high-performance selectors (`selectAllTransactionsInRange`, `selectAccountBalance`). This ensures:
-- **Zero Redundancy**: No out-of-sync state.
-- **Persistence**: Only the "source of truth" (manual entries and rules) is persisted to `localStorage`.
-- **Performance**: Selectors use filtered iterations to maintain speed even with hundreds of rules.
+Restaurar una copia (sustituye los datos actuales):
 
-## 📄 License
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec backup pg_restore -h db -U finanzas -d finanzas --clean --if-exists --single-transaction /backups/ARCHIVO.dump
+```
 
-This project is private and intended for personal/business financial management.
+Antes de abrir el registro al público:
+
+- [ ] Completar `LEGAL_*` y revisar los textos de `/legal` con un profesional: son borradores.
+- [ ] Probar que llegan los correos de verificación y recuperación.
+- [ ] Probar a restaurar una copia.
+- [ ] Decidir precios y cobro: todavía no hay pagos integrados.
+
+Si solo la vas a usar tú, crea tu cuenta y pon `ALLOW_SIGNUP=false`.
+
+## Cómo está organizado
+
+| Carpeta | Contenido |
+|---|---|
+| `src/app` | Páginas y API |
+| `src/server` | Consultas y acciones. Todas parten de la sesión y filtran por persona |
+| `src/lib/finance` | Dinero, fechas, recurrencia, deudas e importación: funciones puras con pruebas |
+| `src/db` | Esquema y migraciones |
+| `scrapers` | Robots opcionales que traen facturas (Python) |
+
+Reglas del proyecto:
+
+- El dinero se guarda en céntimos enteros y las fechas contables como `AAAA-MM-DD`.
+- Toda tabla lleva `user_id`, y las claves foráneas lo incluyen: la base de datos rechaza mezclar datos de dos personas.
+- Toda acción nueva pasa por `action()` (sesión, validación y errores) y se añade a la prueba de aislamiento de `tests/db/ledger.test.ts`.
+
+## API de facturas
+
+Crea una clave en *Configuración › Conexión de facturas*. Solo permite añadir facturas.
+
+```bash
+curl -X POST https://TU-DOMINIO/api/v1/invoices -H "Authorization: Bearer fin_..." -H "Content-Type: application/json" -d '{"invoices":[{"provider":"MEO","number":"FT 1","issueDate":"2026-12-01","dueDate":"2026-12-20","amount":"45,30","currency":"EUR","status":"PENDING"}]}'
+```
+
+Enviar la misma factura otra vez la actualiza; una pagada nunca vuelve a pendiente. Admite un PDF en `pdfBase64` (5 MB).

@@ -1,8 +1,8 @@
-import os
 from typing import List, Dict, Any
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 from base_scraper import BaseScraper, ScraperState
 from config import Config
+from parsing import map_columns, read_row
 
 class AguasPlanaltoScraper(BaseScraper):
     def __init__(self, email: str, password: str, headless: bool = True, download_dir: str = 'downloads'):
@@ -75,34 +75,26 @@ class AguasPlanaltoScraper(BaseScraper):
     def _extract_invoices(self, page) -> List[Dict[str, Any]]:
         self._set_state(ScraperState.EXTRACT)
         facturas = []
-        rows = page.locator("table tbody tr").all()
+        table = page.locator("table:has(tbody tr)").first
+        if table.count() == 0:
+            raise Exception("No se ha encontrado la tabla de facturas: puede que la web haya cambiado.")
+        headers = table.locator("thead th, thead td, tr:first-child th").all_inner_texts()
+        columns = map_columns(headers)
+        if not {"numero", "fecha", "importe"} <= columns.keys():
+            raise Exception(f"La tabla de facturas ha cambiado y no se reconocen sus columnas: {headers}")
+        rows = table.locator("tbody tr:has(td)").all()
         
         self.logger.info(f"Se encontraron {len(rows)} filas en la tabla de facturas")
 
         for i, row in enumerate(rows):
             try:
-                cols = row.locator("td").all()
-                if len(cols) < 4:
-                    continue
-
-                fecha = cols[0].inner_text().strip()
-                numero = cols[1].inner_text().strip()
-                importe_str = cols[2].inner_text().strip()
-                estado = cols[3].inner_text().strip()
-                
+                factura = read_row(columns, row.locator("td").all_inner_texts())
                 download_btn = row.locator("a[href*='Download'], a[href*='Pdf'], .icofont-download").first
                 archivo_pdf = ""
                 if download_btn.count() > 0:
-                    archivo_pdf = self._download_pdf(page, download_btn, numero)
+                    archivo_pdf = self._download_pdf(page, download_btn, factura["numero_factura"])
 
-                facturas.append({
-                    "compania": self.compania,
-                    "numero_factura": numero,
-                    "fecha": fecha,
-                    "importe": self._clean_amount(importe_str),
-                    "estado": estado,
-                    "archivo_pdf": archivo_pdf
-                })
+                facturas.append({"compania": self.compania, **factura, "archivo_pdf": archivo_pdf})
             except Exception as e:
                 self.logger.warning(f"⚠ Error procesando fila {i}: {e}")
                 continue

@@ -1,175 +1,57 @@
-"use client";
-
-import React, { useState } from "react";
-import { useFinanceStore, selectAccountBalance } from "@/store/useFinanceStore";
+import { Archive, ArchiveRestore, Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import Link from "next/link";
+import { ACCOUNT_TYPES, SCOPES } from "@/components/app/labels";
+import { EmptyState, Money, PageHeader } from "@/components/app/shared";
+import { AccountDialog } from "@/components/forms/dialogs";
+import { ActionButton, ConfirmDialog } from "@/components/forms/form-dialog";
 import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-    DialogFooter
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-} from "@/components/ui/select";
-import { Account, Scope, Currency } from "@/types/finance";
-import { Icon } from "@iconify/react";
-import CardBox from "@/components/finance/common/CardBox";
+import { Badge, Card } from "@/components/ui/card";
+import { deleteAccount, setAccountArchived } from "@/server/actions/accounts";
+import { pageContext } from "@/server/page";
+import { getAccounts, type AccountView } from "@/server/queries";
 
-const AccountsPage = () => {
-    const store = useFinanceStore();
-    const { accounts, addAccount, deleteAccount } = store;
+export const metadata = { title: "Cuentas" };
 
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [formData, setFormData] = useState<Omit<Account, "id">>({
-        name: "",
-        initialBalance: 0,
-        currency: "MXN",
-        type: "BANK",
-        color: "#3b82f6",
-        scope: "PERSONAL",
-        active: true
-    });
+function AccountCard({ account }: { account: AccountView }) {
+  const { balanceCents, inUse, ...row } = account;
+  return (
+    <Card className="flex flex-col" aria-label={account.name}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: account.color }} />
+        <div className="min-w-0 flex-1"><h2 className="truncate font-semibold">{account.name}</h2><p className="text-xs text-muted-foreground">{ACCOUNT_TYPES[account.type]} · {account.currency}</p></div>
+        {account.scope === "BUSINESS" && <Badge tone="accent">{SCOPES.BUSINESS}</Badge>}
+      </div>
+      <p className="my-4 text-2xl font-bold"><Money cents={balanceCents} currency={account.currency} className={balanceCents < 0 ? "text-error" : ""} /></p>
+      <div className="mt-auto flex items-center gap-1 border-t pt-3">
+        <Link href={`/transactions?cuenta=${account.id}`} className="mr-auto font-medium text-link hover:underline">Ver movimientos</Link>
+        <AccountDialog account={row} trigger={<Button variant="ghost" size="icon" aria-label={`Editar ${account.name}`}><Pencil /></Button>} />
+        {account.archived ? (
+          <ActionButton variant="ghost" size="icon" aria-label={`Recuperar ${account.name}`} action={setAccountArchived} values={{ id: account.id, archived: false }} success="Cuenta recuperada"><ArchiveRestore /></ActionButton>
+        ) : inUse ? (
+          <ConfirmDialog title={`¿Archivar ${account.name}?`} description="Dejará de aparecer en los formularios y se pausarán sus pagos recurrentes. Su historial y su saldo se conservan, y puedes recuperarla cuando quieras." danger={false} confirmLabel="Archivar" trigger={<Button variant="ghost" size="icon" aria-label={`Archivar ${account.name}`}><Archive /></Button>} action={setAccountArchived} values={{ id: account.id, archived: true }} success="Cuenta archivada" />
+        ) : (
+          <ConfirmDialog title={`¿Eliminar ${account.name}?`} description="Esta cuenta no tiene movimientos. No se puede deshacer." trigger={<Button variant="ghost" size="icon" aria-label={`Eliminar ${account.name}`}><Trash2 /></Button>} action={deleteAccount} values={{ id: account.id }} success="Cuenta eliminada" />
+        )}
+      </div>
+    </Card>
+  );
+}
 
-    const handleSave = () => {
-        addAccount(formData);
-        setIsDialogOpen(false);
-        setFormData({
-            name: "",
-            initialBalance: 0,
-            currency: "MXN",
-            type: "BANK",
-            color: "#3b82f6",
-            scope: "PERSONAL",
-            active: true
-        });
-    };
-
-    return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold font-heading">Cuentas</h1>
-                    <p className="text-muted-foreground text-sm">Gestiona tus bancos y carteras con saldo en tiempo real.</p>
-                </div>
-                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogTrigger asChild>
-                        <Button className="rounded-full px-6">
-                            <Icon icon="solar:wallet-bold" className="mr-2" /> Nueva Cuenta
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Añadir Nueva Cuenta</DialogTitle>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <label className="text-right text-sm font-medium">Nombre</label>
-                                <Input
-                                    className="col-span-3"
-                                    value={formData.name}
-                                    onChange={e => setFormData({ ...formData, name: e.target.value })}
-                                />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <label className="text-right text-sm font-medium">Saldo Inicial</label>
-                                <Input
-                                    type="number"
-                                    className="col-span-3"
-                                    value={formData.initialBalance}
-                                    onChange={e => setFormData({ ...formData, initialBalance: parseFloat(e.target.value) })}
-                                />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <label className="text-right text-sm font-medium">Tipo</label>
-                                <Select value={formData.type} onValueChange={val => setFormData({ ...formData, type: val as any })}>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="BANK">Banco / Institución</SelectItem>
-                                        <SelectItem value="CASH">Efectivo / Wallet</SelectItem>
-                                        <SelectItem value="CREDIT_CARD">Tarjeta de Crédito</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <label className="text-right text-sm font-medium">Ámbito</label>
-                                <Select value={formData.scope} onValueChange={val => setFormData({ ...formData, scope: val as Scope })}>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="PERSONAL">Personal</SelectItem>
-                                        <SelectItem value="BUSINESS">Negocios</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleSave} className="w-full">Crear Cuenta</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {accounts.map((acc) => {
-                    const currentBalance = selectAccountBalance(store, acc.id);
-                    return (
-                        <CardBox key={acc.id} className="relative overflow-hidden group hover:border-primary/50 transition-all border-border/50 shadow-sm hover:shadow-md">
-                            <div
-                                className="absolute top-0 left-0 w-1.5 h-full opacity-70 group-hover:opacity-100"
-                                style={{ backgroundColor: acc.color }}
-                            />
-                            <div className="flex justify-between items-start">
-                                <div>
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <span className="text-[10px] font-bold uppercase py-0.5 px-2 bg-muted rounded-full text-muted-foreground">{acc.type}</span>
-                                        <span className="text-[10px] font-bold uppercase py-0.5 px-2 bg-primary/10 rounded-full text-primary">{acc.scope}</span>
-                                    </div>
-                                    <h3 className="text-lg font-bold tracking-tight">{acc.name}</h3>
-                                </div>
-                                <div className={`p-2.5 rounded-xl bg-primary/10 text-primary`}>
-                                    <Icon icon={acc.type === 'BANK' ? 'solar:bank-bold' : acc.type === 'CASH' ? 'solar:wallet-money-bold' : 'solar:card-bold'} className="text-2xl" />
-                                </div>
-                            </div>
-
-                            <div className="mt-6 flex items-baseline gap-2">
-                                <h2 className={`text-3xl font-black ${currentBalance < 0 ? 'text-error' : 'text-foreground'}`}>
-                                    ${(currentBalance ?? 0).toLocaleString()}
-                                </h2>
-                                <span className="text-sm font-bold text-muted-foreground">{acc.currency}</span>
-                            </div>
-
-                            <div className="mt-2 text-[11px] text-muted-foreground flex gap-4">
-                                <span>Saldo Inicial: ${(acc.initialBalance ?? 0).toLocaleString()}</span>
-                            </div>
-
-                            <div className="flex justify-end mt-6 gap-2">
-                                <Button variant="ghost" size="icon" className="hover:bg-error/10 hover:text-error rounded-full" onClick={() => deleteAccount(acc.id)}>
-                                    <Icon icon="solar:trash-bin-trash-bold" />
-                                </Button>
-                            </div>
-                        </CardBox>
-                    );
-                })}
-                {accounts.length === 0 && (
-                    <div className="col-span-full py-20 text-center border-2 border-dashed rounded-xl border-border">
-                        <Icon icon="solar:wallet-2-bold" className="text-4xl mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-muted-foreground">No tienes cuentas configuradas.</p>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-};
-
-export default AccountsPage;
+export default async function AccountsPage() {
+  const accounts = await getAccounts(await pageContext());
+  const add = <AccountDialog trigger={<Button><Plus aria-hidden />Añadir cuenta</Button>} />;
+  const archived = accounts.filter((a) => a.archived);
+  return (
+    <>
+      <PageHeader title="Cuentas" description="Tus bancos, tarjetas, efectivo e inversiones.">{accounts.length > 0 && add}</PageHeader>
+      {accounts.length === 0 && <EmptyState icon={Wallet} title="Añade tu primera cuenta" action={add}>Puede ser un banco, una tarjeta o el efectivo que llevas encima.</EmptyState>}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{accounts.filter((a) => !a.archived).map((a) => <AccountCard key={a.id} account={a} />)}</div>
+      {archived.length > 0 && (
+        <details className="mt-8">
+          <summary className="cursor-pointer font-medium text-muted-foreground">Cuentas archivadas ({archived.length})</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{archived.map((a) => <AccountCard key={a.id} account={a} />)}</div>
+        </details>
+      )}
+    </>
+  );
+}

@@ -1,41 +1,44 @@
-"use client";
+import { Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
+import { CategoryIcon } from "@/components/app/icons";
+import { EmptyState, Money, PageHeader } from "@/components/app/shared";
+import { BudgetDialog } from "@/components/forms/dialogs";
+import { ConfirmDialog } from "@/components/forms/form-dialog";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, ProgressBar } from "@/components/ui/card";
+import { formatDay } from "@/lib/finance/dates";
+import { deleteBudget } from "@/server/actions/planning";
+import { pageContext } from "@/server/page";
+import { getBudgets } from "@/server/queries";
 
-import React from "react";
-import CardBox from "@/components/finance/common/CardBox";
-import { Icon } from "@iconify/react";
-import { Progress } from "@/components/ui/progress";
+export const metadata = { title: "Presupuestos" };
 
-const BudgetsPage = () => {
-    return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Presupuestos</h1>
-                    <p className="text-muted-foreground text-sm">Controla tus límites de gasto por categoría.</p>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <CardBox>
-                    <div className="flex justify-between items-center mb-4">
-                        <p className="text-sm font-bold">Alimentación</p>
-                        <p className="text-xs font-medium uppercase text-muted-foreground">Mensual</p>
-                    </div>
-                    <div className="flex justify-between items-end mb-2">
-                        <h3 className="text-2xl font-black">$4,200 <span className="text-xs font-normal text-muted-foreground">/ $5,000</span></h3>
-                        <p className="text-xs font-bold text-success">84%</p>
-                    </div>
-                    <Progress value={84} className="h-2 mb-4" />
-                    <p className="text-[10px] text-muted-foreground italic">Te quedan $800 para este mes.</p>
-                </CardBox>
-
-                <CardBox className="border-dashed border-2 flex flex-col items-center justify-center h-full min-h-[160px] opacity-60 hover:opacity-100 transition-opacity cursor-pointer">
-                    <Icon icon="solar:add-circle-bold" className="text-3xl mb-2 text-primary/40" />
-                    <p className="font-bold text-sm">Nuevo Límite</p>
-                </CardBox>
-            </div>
-        </div>
-    );
-};
-
-export default BudgetsPage;
+export default async function BudgetsPage() {
+  const ctx = await pageContext();
+  const budgets = await getBudgets(ctx);
+  const add = <BudgetDialog trigger={<Button><Plus aria-hidden />Añadir presupuesto</Button>} />;
+  return (
+    <>
+      <PageHeader title="Presupuestos" description="Pon un límite a lo que gastas en cada categoría y te avisamos antes de pasarte.">{budgets.length > 0 && add}</PageHeader>
+      {budgets.length === 0 && <EmptyState icon={PiggyBank} title="Crea tu primer presupuesto" action={add}>Empieza por la categoría en la que más se te va el dinero, por ejemplo restaurantes o compras.</EmptyState>}
+      <div className="grid gap-4 md:grid-cols-2">
+        {budgets.map((b) => {
+          const used = (b.spentCents / b.amountCents) * 100;
+          const left = b.amountCents - b.spentCents;
+          return (
+            <Card key={b.id} aria-label={b.category.name}>
+              <div className="flex items-center gap-3">
+                <CategoryIcon icon={b.category.icon} color={b.category.color} />
+                <div className="min-w-0 flex-1"><h2 className="truncate font-semibold">{b.category.name}</h2><p className="text-xs text-muted-foreground first-letter:uppercase">{b.period === "MONTHLY" ? formatDay(ctx.today, "month") : `Año ${ctx.today.slice(0, 4)}`}</p></div>
+                <BudgetDialog budget={b} trigger={<Button variant="ghost" size="icon" aria-label={`Editar presupuesto de ${b.category.name}`}><Pencil /></Button>} />
+                <ConfirmDialog title={`¿Eliminar el presupuesto de ${b.category.name}?`} description="Tus gastos no cambian; solo dejarás de ver el límite." trigger={<Button variant="ghost" size="icon" aria-label={`Eliminar presupuesto de ${b.category.name}`}><Trash2 /></Button>} action={deleteBudget} values={{ id: b.id }} success="Presupuesto eliminado" />
+              </div>
+              <p className="mb-2 mt-5 flex justify-between gap-3"><span><strong><Money cents={b.spentCents} currency={b.currency} /></strong> <span className="text-muted-foreground">de <Money cents={b.amountCents} currency={b.currency} /></span></span><span className="text-muted-foreground tabular">{Math.round(used)} %</span></p>
+              <ProgressBar value={used} label={`Presupuesto de ${b.category.name}`} tone={used > 100 ? "error" : used >= 80 ? "warning" : "primary"} />
+              <div className="mt-2 flex min-h-5 items-center justify-between gap-3"><p className="text-xs text-muted-foreground">{left >= 0 ? <>Te quedan <Money cents={left} currency={b.currency} /></> : <>Te has pasado <Money cents={-left} currency={b.currency} /></>}</p>{used > 100 ? <Badge tone="error">Superado</Badge> : used >= 80 && <Badge tone="warning">Casi al límite</Badge>}</div>
+            </Card>
+          );
+        })}
+      </div>
+    </>
+  );
+}

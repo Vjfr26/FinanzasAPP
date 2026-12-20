@@ -1,0 +1,48 @@
+name: Comprobaciones
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: finanzas, POSTGRES_PASSWORD: solo-ci, POSTGRES_DB: finanzas }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U finanzas" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://finanzas:solo-ci@localhost:5432/finanzas
+      BETTER_AUTH_SECRET: clave-de-prueba-solo-para-ci-0123456789
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+  scrapers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - run: pip install -r scrapers/requirements.txt pip-audit
+      - run: pip-audit -r scrapers/requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: python -m unittest discover -s scrapers/tests

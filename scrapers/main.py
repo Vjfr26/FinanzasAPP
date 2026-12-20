@@ -1,9 +1,15 @@
 import logging
+import os
+
+# Facturas y registros contienen datos personales: solo los puede leer tu usuario.
+os.umask(0o077)
+
 from config import Config
 from database import Database
 from meo import MeoScraper
 from aguas_planalto import AguasPlanaltoScraper
 from santander import SantanderScraper
+import sync
 
 # Configurar el logging a nivel de toda la aplicación
 logging.basicConfig(
@@ -74,11 +80,17 @@ def main():
         if creditos_activos:
             logger.info("--- Estado de Créditos ---")
             for c in creditos_activos:
-                logger.info(f"  -> {c['descripcion']} | Contrato: {c['contrato']} | Próx: {c['proxima_prestacion']}€")
+                logger.info(f"  -> {c['descripcion']} | Próxima cuota: {c['proximo_debito'] or 'sin fecha'}")
 
         pendientes = db.get_facturas_pendientes()
         if pendientes:
             logger.warning(f"¡ATENCIÓN! Tienes {len(pendientes)} factura(s) marcada(s) como PENDIENTE.")
+
+        if Config.FINANZAS_API_TOKEN:
+            result = sync.send(Config.FINANZAS_URL, Config.FINANZAS_API_TOKEN, db.get_facturas(), Config.DOWNLOAD_DIR)
+            logger.info(f"Enviado a FinanzasAPP: {result['created']} nuevas, {result['updated']} actualizadas, {result['skipped']} descartadas.")
+        else:
+            logger.info("Sin FINANZAS_API_TOKEN: las facturas se quedan solo en este equipo.")
             
     except Exception as e:
         logger.error(f"Error fatal: {e}", exc_info=True)

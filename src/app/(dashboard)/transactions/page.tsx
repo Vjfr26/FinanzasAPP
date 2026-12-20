@@ -1,296 +1,79 @@
-"use client";
-
-import React, { useState, useMemo } from "react";
-import { useFinanceStore } from "@/store/useFinanceStore";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow
-} from "@/components/ui/table";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-    DialogFooter
-} from "@/components/ui/dialog";
+import { ArrowLeftRight, Download, FileUp, Plus, Search } from "lucide-react";
+import Form from "next/form";
+import Link from "next/link";
+import { EmptyState, LinkTabs, PageHeader } from "@/components/app/shared";
+import { TransactionList } from "@/components/app/transaction-list";
+import { SelectField, TextField } from "@/components/forms/fields";
+import { TransactionDialog } from "@/components/forms/transaction-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-} from "@/components/ui/select";
-import { Transaction, TransactionType, Scope } from "@/types/finance";
-import { Icon } from "@iconify/react";
-import { format } from "date-fns";
-import CardBox from "@/components/finance/common/CardBox";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { readFilters } from "@/server/filters";
+import { pageContext, type SearchParams } from "@/server/page";
+import { getAccounts, getCategories, getTransactions } from "@/server/queries";
 
-const TransactionsPage = () => {
-    const { transactions, accounts, categories, addTransaction, deleteTransaction } = useFinanceStore();
+export const metadata = { title: "Movimientos" };
 
-    const [search, setSearch] = useState("");
-    const [scopeFilter, setScopeFilter] = useState<Scope | "ALL">("ALL");
-    const [typeFilter, setTypeFilter] = useState<TransactionType | "ALL">("ALL");
+const TABS = [["Todos", ""], ["Ingresos", "ingresos"], ["Gastos", "gastos"], ["Transferencias", "transferencias"]] as const;
 
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [formData, setFormData] = useState<Omit<Transaction, "id">>({
-        date: new Date().toISOString().split("T")[0],
-        description: "",
-        amount: 0,
-        type: "EXPENSE",
-        accountId: accounts[0]?.id || "",
-        categoryId: categories[0]?.id || "",
-        currency: "MXN",
-        scope: "PERSONAL"
-    });
-
-    const filteredTransactions = useMemo(() => {
-        return transactions.filter(t => {
-            const matchSearch = t.description.toLowerCase().includes(search.toLowerCase());
-            const matchScope = scopeFilter === "ALL" || t.scope === scopeFilter;
-            const matchType = typeFilter === "ALL" || t.type === typeFilter;
-            return matchSearch && matchScope && matchType;
-        });
-    }, [transactions, search, scopeFilter, typeFilter]);
-
-    const handleSave = () => {
-        addTransaction(formData);
-        setIsDialogOpen(false);
-        setFormData({
-            date: new Date().toISOString().split("T")[0],
-            description: "",
-            amount: 0,
-            type: "EXPENSE",
-            accountId: accounts[0]?.id || "",
-            categoryId: categories[0]?.id || "",
-            currency: "MXN",
-            scope: "PERSONAL"
-        });
-    };
-
-    const exportCSV = () => {
-        const headers = ["Fecha", "Descripción", "Monto", "Tipo", "Cuenta", "Categoría", "Ámbito"];
-        const rows = filteredTransactions.map(t => [
-            format(new Date(t.date), "dd/MM/yyyy"),
-            t.description,
-            t.amount,
-            t.type,
-            accounts.find(a => a.id === t.accountId)?.name || "N/A",
-            categories.find(c => c.id === t.categoryId)?.name || "N/A",
-            t.scope
-        ]);
-
-        const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = `transacciones_${format(new Date(), "yyyyMMdd")}.csv`;
-        link.click();
-    };
-
-    return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Transacciones</h1>
-                    <p className="text-muted-foreground text-sm">Historial de movimientos y gestión de gastos.</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button variant="outline" className="rounded-full" onClick={exportCSV}>
-                        <Icon icon="solar:download-minimalistic-bold" className="mr-2" /> Exportar
-                    </Button>
-                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button className="rounded-full shadow-lg shadow-primary/20 px-6">
-                                <Icon icon="solar:add-circle-bold" className="mr-2 text-lg" /> Nuevo Movimiento
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-[500px]">
-                            <DialogHeader>
-                                <DialogTitle>Registrar Transacción</DialogTitle>
-                            </DialogHeader>
-                            <div className="grid gap-6 py-4">
-                                <div className="flex gap-4">
-                                    <div className="flex-1 space-y-1.5">
-                                        <label className="text-xs font-bold uppercase text-muted-foreground">Fecha</label>
-                                        <Input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} />
-                                    </div>
-                                    <div className="flex-1 space-y-1.5">
-                                        <label className="text-xs font-bold uppercase text-muted-foreground">Tipo</label>
-                                        <Select value={formData.type} onValueChange={val => setFormData({ ...formData, type: val as any })}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="INCOME">Ingreso (+)</SelectItem>
-                                                <SelectItem value="EXPENSE">Gasto (-)</SelectItem>
-                                                <SelectItem value="TRANSFER">Transferencia (⇄)</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-bold uppercase text-muted-foreground">Descripción</label>
-                                    <Input placeholder="Ej. Pago Netflix, Freelance Job..." value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} />
-                                </div>
-
-                                <div className="flex gap-4">
-                                    <div className="flex-1 space-y-1.5">
-                                        <label className="text-xs font-bold uppercase text-muted-foreground">Monto</label>
-                                        <Input type="number" placeholder="0.00" value={formData.amount} onChange={e => setFormData({ ...formData, amount: parseFloat(e.target.value) })} />
-                                    </div>
-                                    <div className="flex-1 space-y-1.5">
-                                        <label className="text-xs font-bold uppercase text-muted-foreground">Ámbito</label>
-                                        <Select value={formData.scope} onValueChange={val => setFormData({ ...formData, scope: val as Scope })}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="PERSONAL">Personal</SelectItem>
-                                                <SelectItem value="BUSINESS">Negocios</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <div className="flex gap-4">
-                                    <div className="flex-1 space-y-1.5">
-                                        <label className="text-xs font-bold uppercase text-muted-foreground">Cuenta Origen</label>
-                                        <Select value={formData.accountId} onValueChange={val => setFormData({ ...formData, accountId: val })}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                {accounts.map(acc => <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    {formData.type === 'TRANSFER' && (
-                                        <div className="flex-1 space-y-1.5">
-                                            <label className="text-xs font-bold uppercase text-muted-foreground">Cuenta Destino</label>
-                                            <Select value={formData.toAccountId} onValueChange={val => setFormData({ ...formData, toAccountId: val })}>
-                                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    {accounts.filter(acc => acc.id !== formData.accountId).map(acc => <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                    {formData.type !== 'TRANSFER' && (
-                                        <div className="flex-1 space-y-1.5">
-                                            <label className="text-xs font-bold uppercase text-muted-foreground">Categoría</label>
-                                            <Select value={formData.categoryId} onValueChange={val => setFormData({ ...formData, categoryId: val })}>
-                                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    {categories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="rounded-full">Cancelar</Button>
-                                <Button onClick={handleSave} className="rounded-full px-8">Guardar</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                </div>
+export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
+  const ctx = await pageContext();
+  const params = await searchParams;
+  const { filters, page } = readFilters(params);
+  const [{ rows, total, pages }, accounts, categories] = await Promise.all([getTransactions(ctx, filters, page), getAccounts(ctx), getCategories(ctx)]);
+  const current = Object.fromEntries(["tipo", "cuenta", "categoria", "q", "desde", "hasta"].map((k) => [k, typeof params[k] === "string" ? params[k] : ""]));
+  const url = (path: string, changes: Record<string, string>) => {
+    const query = new URLSearchParams(Object.entries({ ...current, ...changes }).filter(([, v]) => v));
+    return query.size ? `${path}?${query}` : path;
+  };
+  const filtered = ["cuenta", "categoria", "q", "desde", "hasta"].some((k) => current[k]);
+  return (
+    <>
+      <PageHeader title="Movimientos" description="Todo lo que entra, sale y se mueve entre tus cuentas.">
+        <Button asChild variant="outline"><Link href="/transactions/importar"><FileUp aria-hidden />Importar del banco</Link></Button>
+        <Button asChild variant="outline"><a href={url("/api/export/transactions", {})} download><Download aria-hidden />Exportar</a></Button>
+      </PageHeader>
+      <LinkTabs label="Tipo de movimiento" items={TABS.map(([label, tipo]) => ({ label, href: url("/transactions", { tipo, categoria: "" }), active: current.tipo === tipo }))} />
+      <Card className="mt-4">
+        {/* La clave reinicia los campos cuando cambia la dirección. */}
+        <Form key={JSON.stringify(current)} action="/transactions" className="mb-4 space-y-4 border-b pb-5">
+          {current.tipo && <input type="hidden" name="tipo" value={current.tipo} />}
+          <div className="flex items-end gap-2">
+            <TextField name="q" label="Buscar" type="search" placeholder="Descripción o nota" defaultValue={current.q} className="max-w-md flex-1" />
+            <Button type="submit" variant="outline" className="h-11"><Search aria-hidden /><span className="sr-only sm:not-sr-only">Buscar</span></Button>
+          </div>
+          <details open={["cuenta", "categoria", "desde", "hasta"].some((k) => current[k])}>
+            <summary className="w-fit cursor-pointer font-medium text-link">Más filtros</summary>
+            <div className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <SelectField name="cuenta" label="Cuenta" defaultValue={current.cuenta}><option value="">Todas</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</SelectField>
+              <SelectField name="categoria" label="Categoría" defaultValue={current.categoria}>
+                <option value="">Todas</option><option value="ninguna">Sin categoría</option>
+                {categories.filter((c) => !filters.type || c.kind === filters.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </SelectField>
+              <TextField name="desde" label="Desde" type="date" defaultValue={current.desde} />
+              <TextField name="hasta" label="Hasta" type="date" defaultValue={current.hasta} />
+              <Button type="submit" className="h-11">Aplicar filtros</Button>
             </div>
-
-            <CardBox>
-                <div className="flex flex-col md:flex-row gap-4 mb-8">
-                    <div className="relative flex-1">
-                        <Icon icon="solar:magnifer-linear" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            placeholder="Buscar por descripción..."
-                            className="pl-10"
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                        />
-                    </div>
-                    <Select value={scopeFilter} onValueChange={val => setScopeFilter(val as any)}>
-                        <SelectTrigger className="md:max-w-[160px]"><SelectValue placeholder="Ámbito" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">Cualquier Ámbito</SelectItem>
-                            <SelectItem value="PERSONAL">Personal</SelectItem>
-                            <SelectItem value="BUSINESS">Negocios</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={typeFilter} onValueChange={val => setTypeFilter(val as any)}>
-                        <SelectTrigger className="md:max-w-[160px]"><SelectValue placeholder="Tipo" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">Cualquier Tipo</SelectItem>
-                            <SelectItem value="INCOME">Ingresos</SelectItem>
-                            <SelectItem value="EXPENSE">Gastos</SelectItem>
-                            <SelectItem value="TRANSFER">Transferencias</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="rounded-xl border overflow-hidden">
-                    <Table>
-                        <TableHeader className="bg-muted/50">
-                            <TableRow>
-                                <TableHead className="font-bold py-4">Fecha</TableHead>
-                                <TableHead className="font-bold py-4">Descripción</TableHead>
-                                <TableHead className="font-bold py-4">Categoría / Info</TableHead>
-                                <TableHead className="font-bold py-4">Cuenta</TableHead>
-                                <TableHead className="font-bold py-4 text-right">Monto</TableHead>
-                                <TableHead className="w-[50px]"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredTransactions.map((t) => (
-                                <TableRow key={t.id} className="hover:bg-muted/30">
-                                    <TableCell className="text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                                        {format(new Date(t.date), "dd/MM/yyyy")}
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="font-bold text-sm tracking-tight">{t.description}</div>
-                                        <Badge variant="outline" className="text-[9px] uppercase mt-1 px-1.5 py-0 font-black tracking-widest bg-primary/5 border-primary/20 text-primary">{t.scope}</Badge>
-                                    </TableCell>
-                                    <TableCell>
-                                        {t.type === 'TRANSFER' ? (
-                                            <Badge variant="secondary" className="bg-info/10 text-info hover:bg-info/10 border-none font-bold text-[10px]">TRANSFERENCIA</Badge>
-                                        ) : (
-                                            <div className="flex items-center gap-2">
-                                                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: categories.find(c => c.id === t.categoryId)?.color || '#ccc' }} />
-                                                <span className="text-sm">{categories.find(c => c.id === t.categoryId)?.name || "Sin cat."}</span>
-                                            </div>
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <span className="text-sm font-medium">{accounts.find(a => a.id === t.accountId)?.name || "N/A"}</span>
-                                        {t.toAccountId && <span className="text-xs text-muted-foreground block">→ {accounts.find(a => a.id === t.toAccountId)?.name}</span>}
-                                    </TableCell>
-                                    <TableCell className={`text-right font-black text-base ${t.type === 'INCOME' ? 'text-success' : t.type === 'EXPENSE' ? 'text-error' : 'text-info'}`}>
-                                        {t.type === 'INCOME' ? '+' : t.type === 'EXPENSE' ? '-' : ''}${t.amount.toLocaleString()}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-error/10 hover:text-error rounded-full" onClick={() => deleteTransaction(t.id)}>
-                                            <Icon icon="solar:trash-bin-trash-bold" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {filteredTransactions.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                                        <Icon icon="solar:document-text-bold" className="text-3xl mx-auto mb-2 opacity-20" />
-                                        No se encontraron movimientos con los filtros actuales.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-            </CardBox>
-        </div>
-    );
-};
-
-export default TransactionsPage;
+          </details>
+          {filtered && <Button asChild variant="ghost" size="sm"><Link href={current.tipo ? `/transactions?tipo=${current.tipo}` : "/transactions"}>Quitar filtros</Link></Button>}
+        </Form>
+        {rows.length > 0 ? (
+          <>
+            <p className="text-xs text-muted-foreground">{total === 1 ? "1 movimiento" : `${total} movimientos`}</p>
+            <TransactionList rows={rows} accounts={accounts} categories={categories} />
+          </>
+        ) : filtered || current.tipo ? (
+          <p className="py-10 text-center text-muted-foreground">No hay movimientos que coincidan.</p>
+        ) : (
+          <EmptyState icon={ArrowLeftRight} title="Todavía no hay movimientos" action={<TransactionDialog trigger={<Button><Plus aria-hidden />Añadir movimiento</Button>} />}>Añade el primero a mano o importa el extracto de tu banco.</EmptyState>
+        )}
+        {pages > 1 && (
+          <nav aria-label="Páginas" className="mt-4 flex items-center justify-between border-t pt-4">
+            {page > 1 ? <Button asChild variant="outline" size="sm"><Link href={url("/transactions", { pagina: String(page - 1) })}>Más recientes</Link></Button> : <span />}
+            <span className="text-muted-foreground">Página {page} de {pages}</span>
+            {page < pages ? <Button asChild variant="outline" size="sm"><Link href={url("/transactions", { pagina: String(page + 1) })}>Más antiguos</Link></Button> : <span />}
+          </nav>
+        )}
+      </Card>
+    </>
+  );
+}
