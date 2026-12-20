@@ -1,3 +1,4 @@
+import { Credits } from "@/components/app/credits";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/app/logo";
@@ -11,6 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <Link href="/legal/privacidad" className="hover:underline">Privacidad</Link>
         <Link href="/legal/terminos" className="hover:underline">Términos</Link>
       </p>
+      <p className="mt-2 text-center text-xs text-muted-foreground"><Credits /></p>
     </div>
   );
 }
