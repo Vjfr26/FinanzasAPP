@@ -1,17 +1,23 @@
 # Publicar en finanzas.victecnology.com
 
-Necesitas `.env.prod` relleno (plantilla: `.env.example`). Con el registro abierto, el correo es obligatorio.
+Necesitas `.env.prod` (plantilla: `.env.example`). Este asistente pregunta lo que falta, lo revisa y lo guarda:
+
+```bash
+npm run datos
+```
+
+Con el registro abierto, el correo es obligatorio.
 
 ## 1. Correo
 
-El dominio victecnology.com ya usa Google Workspace. Crea una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (pide tener activada la verificación en dos pasos) y ponla en `.env.prod`:
+El dominio victecnology.com ya usa Google Workspace. Crea una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (pide tener activada la verificación en dos pasos) y dásela al asistente. A mano, en `.env.prod`:
 
 ```
 SMTP_URL=smtps://info%40victecnology.com:CONTRASEÑA_DE_APLICACION@smtp.gmail.com:465
 MAIL_FROM="FinanzasAPP <info@victecnology.com>"
 ```
 
-Google admite unos 2.000 correos al día. Para más, usa un servicio de envío. Activa también la firma DKIM (consola de Google Workspace › Gmail › Autenticar correo) para no acabar en spam.
+Google admite unos 2.000 correos al día. Para más, usa un servicio de envío. La firma DKIM, que evita acabar en spam, ya está publicada en el dominio; comprueba que sigue activa en la consola de Google Workspace › Gmail › Autenticar correo.
 
 ## 2. Registro y acceso con Google
 
