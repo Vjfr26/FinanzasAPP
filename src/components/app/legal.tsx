@@ -32,7 +32,8 @@ export const External = ({ href, children }: { href: string; children: ReactNode
 export function OwnerList({ language }: { language: Language }) {
   const owner = legalOwner();
   const names = language === "pt" ? ["Prestador", "NIF", "Morada", "E-mail", "Telefone"] : ["Prestador", "NIF", "Dirección", "Correo", "Teléfono"];
-  return <ul>{[owner.name, owner.taxId, owner.address, owner.email, owner.phone].map((value, i) => <li key={names[i]}>{names[i]}: {value}</li>)}</ul>;
+  const rows = [owner.name, owner.taxId, owner.address, owner.email, owner.phone].map((value, i) => [names[i], value]).filter(([, value]) => value);
+  return <ul>{rows.map(([name, value]) => <li key={name}>{name}: {value}</li>)}</ul>;
 }
 
 /** Enlaces legales. La ley portuguesa pide que el Livro de Reclamações esté en un lugar visible y destacado. */

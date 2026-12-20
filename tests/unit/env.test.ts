@@ -8,9 +8,9 @@ const load = async (values: Record<string, string>) => {
 };
 afterEach(() => vi.unstubAllEnvs());
 const stripe = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
-const owner = { LEGAL_NAME: "Nombre", LEGAL_TAX_ID: "000000000", LEGAL_ADDRESS: "Calle", LEGAL_EMAIL: "hola@finanzas.example", LEGAL_PHONE: "+351 000" };
+const owner = { LEGAL_NAME: "Nombre", LEGAL_EMAIL: "hola@finanzas.example", LEGAL_PHONE: "+351 000" };
 
-it("no deja cobrar en público sin identificar al responsable ni poder confirmar por correo", async () => {
+it("no deja cobrar en público sin nombre y contacto ni poder confirmar por correo; el NIF y la dirección son opcionales", async () => {
   expect(await load({})).not.toThrow();
   expect(await load(stripe)).toThrow(/LEGAL_NAME[^]*LEGAL_PHONE/);
   expect(await load({ ...stripe, ...owner, SMTP_URL: "", ALLOW_SIGNUP: "false" })).toThrow(/SMTP_URL: falta; es obligatoria para cobrar/);

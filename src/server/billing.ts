@@ -73,7 +73,7 @@ async function confirmContract(userId: string, startedAt: Date) {
       ...(price ? [`Precio: ${price}, impuestos incluidos. Se renueva sola hasta que la canceles.`] : []),
       "Cancelar: cuando quieras desde Configuración. Conservas el acceso hasta el final del periodo pagado.",
       `Desistir: hasta el ${formatDate(withdrawalDeadline(startedAt, startedAt)!)}, sin dar motivos, con el botón «Desistir del contrato aquí» de Configuración o escribiendo a ${owner.email}. Te devolvemos todo lo pagado.`,
-      `Prestador: ${owner.name}, NIF ${owner.taxId}, ${owner.address}. ${owner.email}, ${owner.phone}.`,
+      `Prestador: ${[owner.name, owner.taxId && `NIF ${owner.taxId}`, owner.address, owner.email, owner.phone].filter(Boolean).join(", ")}.`,
       `Condiciones completas y modelo de desistimiento: ${env().APP_URL}/legal/terminos`,
     ],
     footer: "Recibes este correo porque te has suscrito a FinanzasAPP.",

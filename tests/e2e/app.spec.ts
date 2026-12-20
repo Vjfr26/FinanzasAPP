@@ -198,7 +198,7 @@ test("sin sesión no se ve nada privado y los intentos de acceso tienen límite"
   await page.goto("/transactions?tipo=gastos");
   await expect(page).toHaveURL(/\/auth\/login\?next=/);
   expect((await request.get("/favicon.ico")).headers()["content-type"]).toContain("image/");
-  // Los textos legales llevan el NIF y la dirección del responsable: se ven, pero no salen en buscadores.
+  // Los textos legales se ven desde cualquier página, pero no salen en buscadores.
   const legal = ["aviso", "identificacao", "terminos", "termos", "privacidad", "privacidade"].map((name) => `/legal/${name}`);
   for (const path of legal) expect(await (await request.get(path)).text(), path).toMatch(/<meta name="robots" content="[^"]*noindex/);
   expect(await (await request.get("/")).text()).not.toContain("noindex");

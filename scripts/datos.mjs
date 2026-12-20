@@ -15,13 +15,6 @@ const fail = (message) => {
 const quoted = (text) => (/["\\$`]/.test(text) ? fail('No uses comillas dobles, $, ` ni \\.') : `"${text}"`);
 const email = (text) => (/^[^\s@<>",;:]+@[^\s@<>",;:]+\.[a-z]{2,}$/i.test(text) ? text.toLowerCase() : fail("Ese correo no está completo."));
 
-export function nif(text) {
-  const digits = text.replace(/^PT/i, "").replace(/[\s.]/g, "");
-  if (!/^\d{9}$/.test(digits)) fail("El NIF tiene 9 números.");
-  const rest = [...digits.slice(0, 8)].reduce((sum, digit, i) => sum + Number(digit) * (9 - i), 0) % 11;
-  return Number(digits[8]) === (rest < 2 ? 0 : 11 - rest) ? digits : fail("Ese NIF no es válido: revisa los números.");
-}
-
 export function phone(text) {
   const clean = text.replace(/[\s().-]/g, "").replace(/^00/, "+");
   if (/^[239]\d{8}$/.test(clean)) return quoted(`+351${clean}`);
@@ -29,10 +22,8 @@ export function phone(text) {
 }
 
 const QUESTIONS = [
-  { title: "Quién responde del servicio (sale en los textos legales)" },
-  { key: "LEGAL_NAME", ask: "Tu nombre legal completo", parse: (t) => (t.includes(" ") ? quoted(t) : fail("Escribe nombre y apellidos, como en Finanças.")) },
-  { key: "LEGAL_TAX_ID", ask: "Tu NIF", parse: nif },
-  { key: "LEGAL_ADDRESS", ask: "Tu dirección, con código postal y ciudad", parse: (t) => (/\b\d{4}-\d{3}\b/.test(t) ? quoted(t) : fail("Falta el código postal, por ejemplo 1000-001.")) },
+  { title: "Datos públicos: salen en los textos legales de la web" },
+  { key: "LEGAL_NAME", ask: "Nombre que verá el público", parse: quoted },
   { key: "LEGAL_PHONE", ask: "Teléfono de contacto", parse: phone },
   { key: "LEGAL_EMAIL", ask: "Correo de contacto", parse: email },
   { title: "Correo con el que la app envía avisos (Google Workspace)" },

@@ -38,7 +38,7 @@ export default async function TermsPage() {
           <h2 id="desistimiento">Derecho a desistir en 14 días</h2>
           <p>Si eres consumidor, tienes 14 días desde que te suscribes para desistir sin dar motivos y sin coste. Usa el botón «Desistir del contrato aquí», en Configuración, o escribe a {owner.email}. Te enviaremos un acuse de recibo y te devolveremos todo lo pagado, a la misma tarjeta, en un máximo de 14 días, aunque hayas usado el servicio.</p>
           <p>Si lo prefieres, puedes enviar este modelo:</p>
-          <blockquote className="rounded-lg border bg-card p-4">A la atención de {owner.name}, {owner.address}, {owner.email}: comunico que desisto de mi contrato de suscripción a FinanzasAPP, contratado el [fecha]. Nombre: [tu nombre]. Correo de la cuenta: [tu correo]. Fecha: [fecha de hoy].</blockquote>
+          <blockquote className="rounded-lg border bg-card p-4">A la atención de {[owner.name, owner.address, owner.email].filter(Boolean).join(", ")}: comunico que desisto de mi contrato de suscripción a FinanzasAPP, contratado el [fecha]. Nombre: [tu nombre]. Correo de la cuenta: [tu correo]. Fecha: [fecha de hoy].</blockquote>
         </>
       )}
       <h2>Calidad del servicio</h2>

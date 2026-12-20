@@ -10,6 +10,7 @@ export default async function LegalNoticePage() {
       <h2>Quién presta el servicio</h2>
       <p>FinanzasAPP es un servicio de VicTecnology, nombre comercial de un trabajador independiente establecido en Portugal.</p>
       <OwnerList language="es" />
+      <p>Los datos fiscales completos figuran en la factura de cada pago.</p>
       <h2>Reclamaciones</h2>
       <p>Escríbenos primero: casi todo se resuelve así. También puedes usar el <External href={COMPLAINTS_BOOK}>Livro de Reclamações</External> oficial de Portugal. Respondemos en un máximo de 15 días hábiles.</p>
       <h2>Resolución de conflictos</h2>

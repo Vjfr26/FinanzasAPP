@@ -44,8 +44,8 @@ const schema = z
     const stripe = ["STRIPE_SECRET_KEY", "STRIPE_PRICE_ID", "STRIPE_WEBHOOK_SECRET"] as const;
     if (stripe.some((key) => value[key])) {
       for (const key of stripe) if (!value[key]) ctx.addIssue({ code: "custom", path: [key], message: "falta; para cobrar hacen falta las tres claves de Stripe" });
-      // La ley exige identificarse ante el consumidor y confirmarle por escrito el contrato y el desistimiento.
-      const identity = ["LEGAL_NAME", "LEGAL_TAX_ID", "LEGAL_ADDRESS", "LEGAL_EMAIL", "LEGAL_PHONE"] as const;
+      // Quien paga debe saber con quién contrata y cómo hablarle, y recibir por escrito el contrato y el desistimiento.
+      const identity = ["LEGAL_NAME", "LEGAL_EMAIL", "LEGAL_PHONE"] as const;
       if (!local) for (const key of [...identity, "SMTP_URL"] as const) if (!value[key]) ctx.addIssue({ code: "custom", path: [key], message: "falta; es obligatoria para cobrar a consumidores" });
     }
     // Con registro abierto al público, sin correo nadie podría verificar su cuenta ni recuperarla.

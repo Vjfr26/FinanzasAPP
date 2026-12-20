@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/app/logo";
 
-/** Se leen desde cualquier página, pero los buscadores no muestran el NIF ni la dirección del responsable. */
+/** Se leen desde cualquier página, pero los buscadores no muestran los datos de contacto del responsable. */
 export const metadata: Metadata = { robots: { index: false, noarchive: true } };
 
 export default function LegalLayout({ children }: { children: ReactNode }) {

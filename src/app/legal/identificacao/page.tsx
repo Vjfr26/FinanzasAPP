@@ -10,6 +10,7 @@ export default async function IdentificationPage() {
       <h2>Quem presta o serviço</h2>
       <p>A FinanzasAPP é um serviço da VicTecnology, nome comercial de um trabalhador independente estabelecido em Portugal.</p>
       <OwnerList language="pt" />
+      <p>Os dados fiscais completos constam da fatura de cada pagamento.</p>
       <h2>Reclamações</h2>
       <p>Escreva-nos primeiro: quase tudo se resolve assim. Pode também usar o <External href={COMPLAINTS_BOOK}>Livro de Reclamações</External> eletrónico. Respondemos no prazo máximo de 15 dias úteis.</p>
       <h2>Resolução de litígios</h2>

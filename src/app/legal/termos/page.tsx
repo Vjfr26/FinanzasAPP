@@ -38,7 +38,7 @@ export default async function TermosPage() {
           <h2 id="livre-resolucao">Direito de livre resolução em 14 dias</h2>
           <p>Se for consumidor, dispõe de 14 dias a contar da subscrição para resolver livremente o contrato, sem indicar o motivo e sem custos. Use o botão «Desistir del contrato aquí» (resolver o contrato aqui), em «Configuración», ou escreva para {owner.email}. Enviaremos um aviso de receção e devolveremos tudo o que pagou, para o mesmo cartão, no prazo máximo de 14 dias, mesmo que tenha usado o serviço.</p>
           <p>Se preferir, pode enviar este modelo:</p>
-          <blockquote className="rounded-lg border bg-card p-4">Para {owner.name}, {owner.address}, {owner.email}: pela presente comunico que resolvo o meu contrato de subscrição da FinanzasAPP, celebrado em [data]. Nome: [o seu nome]. E-mail da conta: [o seu e-mail]. Data: [data de hoje].</blockquote>
+          <blockquote className="rounded-lg border bg-card p-4">Para {[owner.name, owner.address, owner.email].filter(Boolean).join(", ")}: pela presente comunico que resolvo o meu contrato de subscrição da FinanzasAPP, celebrado em [data]. Nome: [o seu nome]. E-mail da conta: [o seu e-mail]. Data: [data de hoje].</blockquote>
         </>
       )}
       <h2>Qualidade do serviço</h2>
