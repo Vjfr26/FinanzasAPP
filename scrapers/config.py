@@ -1,8 +1,12 @@
 import os
 from dotenv import load_dotenv
 
-# Cargar variables de entorno desde el archivo .env
-load_dotenv()
+# Todo se guarda junto a este archivo, se ejecute desde donde se ejecute.
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+def _path(name: str, default: str) -> str:
+    return os.path.join(BASE_DIR, os.getenv(name, default))
 
 class Config:
     # MEO
@@ -26,10 +30,14 @@ class Config:
     
     # Configuración General
     HEADLESS_MODE = os.getenv("HEADLESS_MODE", "True").lower() in ("true", "1", "yes")
-    DB_NAME = os.getenv("DB_NAME", "facturas.db")
-    DOWNLOAD_DIR = os.getenv("DOWNLOAD_DIR", "downloads")
-    LOGS_DIR = os.getenv("LOGS_DIR", "logs")
-    SCREENSHOTS_DIR = os.getenv("SCREENSHOTS_DIR", "screenshots")
+    DB_NAME = _path("DB_NAME", "facturas.db")
+    DOWNLOAD_DIR = _path("DOWNLOAD_DIR", "downloads")
+    LOGS_DIR = _path("LOGS_DIR", "logs")
+    SCREENSHOTS_DIR = _path("SCREENSHOTS_DIR", "screenshots")
+
+    # Envío a la app (opcional)
+    FINANZAS_URL = os.getenv("FINANZAS_URL", "http://localhost:3000")
+    FINANZAS_API_TOKEN = os.getenv("FINANZAS_API_TOKEN")
     
     @staticmethod
     def validate():

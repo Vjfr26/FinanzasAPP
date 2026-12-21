@@ -1,0 +1,10 @@
+# Se suma a docker-compose.prod.yml para publicar con un túnel de Cloudflare, sin abrir puertos del router.
+# docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.tunel.yml up -d --build
+# Guía: docs/publicar.md
+services:
+  caddy:
+    ports: !override ["127.0.0.1:8310:8080"]
+    volumes: !override
+      - ./deploy/Caddyfile.tunel:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config

@@ -37,6 +37,9 @@ class Database:
                         fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     )
                 ''')
+                columns = [row[1] for row in cursor.execute("PRAGMA table_info(facturas)")]
+                if "fecha_vencimiento" not in columns:
+                    cursor.execute("ALTER TABLE facturas ADD COLUMN fecha_vencimiento TEXT")
                 conn.commit()
                 logger.info(f"Base de datos {self.db_name} inicializada correctamente.")
         except sqlite3.Error as e:
@@ -45,32 +48,32 @@ class Database:
 
     def insert_factura(self, factura: Dict[str, Any]) -> bool:
         """
-        Inserta una factura en la base de datos.
-        Usa INSERT OR IGNORE para evitar duplicados por numero_factura.
+        Inserta una factura o actualiza la que ya existe (por ejemplo, cuando pasa a pagada).
         Retorna True si fue insertada (nueva), False si ya existía.
         """
         try:
             with sqlite3.connect(self.db_name) as conn:
                 cursor = conn.cursor()
+                existed = cursor.execute("SELECT 1 FROM facturas WHERE numero_factura = ?", (factura['numero_factura'],)).fetchone()
                 cursor.execute('''
-                    INSERT OR IGNORE INTO facturas 
-                    (compania, numero_factura, fecha, importe, estado, archivo_pdf)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO facturas
+                    (compania, numero_factura, fecha, importe, estado, archivo_pdf, fecha_vencimiento)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(numero_factura) DO UPDATE SET
+                        fecha = excluded.fecha, importe = excluded.importe, estado = excluded.estado,
+                        fecha_vencimiento = excluded.fecha_vencimiento,
+                        archivo_pdf = COALESCE(NULLIF(excluded.archivo_pdf, ''), archivo_pdf)
                 ''', (
                     factura['compania'],
                     factura['numero_factura'],
                     factura['fecha'],
                     factura['importe'],
                     factura['estado'],
-                    factura.get('archivo_pdf', None)
+                    factura.get('archivo_pdf', None),
+                    factura.get('fecha_vencimiento')
                 ))
                 conn.commit()
-                if cursor.rowcount > 0:
-                    logger.info(f"Factura nueva insertada: {factura['numero_factura']}")
-                    return True
-                else:
-                    logger.debug(f"Factura ya existente ignorada: {factura['numero_factura']}")
-                    return False
+                return existed is None
         except sqlite3.Error as e:
             logger.error(f"Error insertando factura {factura.get('numero_factura')}: {e}")
             return False
@@ -96,11 +99,11 @@ class Database:
                 ))
                 conn.commit()
                 if cursor.rowcount > 0:
-                    logger.info(f"Crédito actualizado/insertado: {credito['contrato']}")
+                    logger.info("Crédito guardado")
                     return True
                 return False
         except sqlite3.Error as e:
-            logger.error(f"Error insertando crédito {credito.get('contrato')}: {e}")
+            logger.error(f"Error insertando un crédito: {e}")
             return False
 
     def get_creditos(self) -> List[Dict[str, Any]]:
@@ -116,13 +119,18 @@ class Database:
             logger.error(f"Error obteniendo créditos: {e}")
             return []
 
+    def get_facturas(self) -> List[Dict[str, Any]]:
+        with sqlite3.connect(self.db_name) as conn:
+            conn.row_factory = sqlite3.Row
+            return [dict(row) for row in conn.execute("SELECT * FROM facturas")]
+
     def get_facturas_pendientes(self) -> List[Dict[str, Any]]:
         """Obtiene todas las facturas en estado 'pendiente'."""
         try:
             with sqlite3.connect(self.db_name) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                cursor.execute("SELECT * FROM facturas WHERE estado LIKE '%pendiente%' COLLATE NOCASE")
+                cursor.execute("SELECT * FROM facturas WHERE estado = 'PENDING' OR estado LIKE '%pend%' COLLATE NOCASE")
                 rows = cursor.fetchall()
                 return [dict(row) for row in rows]
         except sqlite3.Error as e:

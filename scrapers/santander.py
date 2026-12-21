@@ -1,9 +1,9 @@
-import os
 import re
 from typing import List, Dict, Any
-from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+from playwright.sync_api import sync_playwright
 from base_scraper import BaseScraper, ScraperState
 from config import Config
+from parsing import to_cents
 
 class SantanderScraper(BaseScraper):
     def __init__(self, email: str, password: str, headless: bool = False, download_dir: str = 'downloads'):
@@ -78,7 +78,7 @@ class SantanderScraper(BaseScraper):
         
         try:
             page.wait_for_load_state("networkidle", timeout=20000)
-        except:
+        except Exception:
             pass
 
         page.wait_for_timeout(10000)
@@ -127,10 +127,11 @@ class SantanderScraper(BaseScraper):
                             descripcion = lines[i-1]
                             break
                     
-                    proxima_prestacion = 0.0
+                    proxima_prestacion = None
                     match_prestacion = re.search(r"Próxima Prestação\s*([\d,.]+)", text)
                     if match_prestacion:
-                        proxima_prestacion = self._clean_amount(match_prestacion.group(1))
+                        cents = to_cents(match_prestacion.group(1))
+                        proxima_prestacion = cents / 100 if cents is not None else None
                     
                     proximo_debito = ""
                     match_debito = re.search(r"Próximo Débito\s*(.*)", text)
@@ -144,6 +145,7 @@ class SantanderScraper(BaseScraper):
                         "proxima_prestacion": proxima_prestacion,
                         "proximo_debito": proximo_debito
                     })
-            except:
+            except Exception as e:
+                self.logger.warning(f"⚠ Error leyendo un contrato: {e}")
                 continue
         return creditos

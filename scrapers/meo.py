@@ -1,8 +1,8 @@
-import os
 from typing import List, Dict, Any
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 from base_scraper import BaseScraper, ScraperState
 from config import Config
+from parsing import read_row
 
 class MeoScraper(BaseScraper):
     def __init__(self, email: str, password: str, headless: bool = False, download_dir: str = 'downloads'):
@@ -68,11 +68,13 @@ class MeoScraper(BaseScraper):
 
         # Detectar hCaptcha
         if page.locator("iframe[src*='hcaptcha']").count() > 0 or "hcaptcha" in page.content().lower():
-            self.logger.warning("¡DETECTADO hCaptcha! Probablemente el bot sea bloqueado.")
-            self.take_screenshot(page, "hcaptcha_detected")
-            # En modo headful el usuario podría resolverlo
             if self.headless:
-                raise Exception("Bloqueado por hCaptcha. Intenta ejecutar con HEADLESS_MODE=False.")
+                raise Exception(
+                    "MEO pide comprobar que eres una persona. Ejecútalo con HEADLESS_MODE=False y resuélvelo tú, "
+                    "o descarga la factura a mano y añádela en la app (Facturas > Añadir factura)."
+                )
+            self.logger.warning("MEO pide comprobar que eres una persona: resuélvelo en la ventana (tienes 3 minutos).")
+            page.wait_for_url(lambda url: "login" not in url, timeout=180_000)
 
         if "login" in page.url:
             error = page.locator("text=inválido").first
@@ -92,7 +94,7 @@ class MeoScraper(BaseScraper):
             if "login" not in page.url and "autenticacao" not in page.url:
                 return True
             return False
-        except:
+        except Exception:
             return False
 
     def _navigate_to_invoices(self, page):
@@ -123,20 +125,14 @@ class MeoScraper(BaseScraper):
                     estado = estado_el.get_attribute("data-label") or ""
 
                 importe_str = row.locator("span").last.inner_text().strip()
-                importe = self._clean_amount(importe_str)
-                numero_factura = titulo.replace(" (PDF)", "")
-                
+                factura = read_row(
+                    {"numero": 0, "fecha": 1, "importe": 2, "estado": 3},
+                    [titulo.replace(" (PDF)", ""), fecha, importe_str, estado],
+                )
                 download_btn = row.locator("button")
-                archivo_pdf = self._download_pdf(page, download_btn, numero_factura)
+                archivo_pdf = self._download_pdf(page, download_btn, factura["numero_factura"])
 
-                facturas.append({
-                    "compania": self.compania,
-                    "numero_factura": numero_factura,
-                    "fecha": fecha,
-                    "importe": importe,
-                    "estado": estado,
-                    "archivo_pdf": archivo_pdf
-                })
+                facturas.append({"compania": self.compania, **factura, "archivo_pdf": archivo_pdf})
             except Exception as e:
                 self.logger.warning(f"⚠ Error en fila {i}: {e}")
                 continue

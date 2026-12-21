@@ -1,0 +1,22 @@
+# Base de datos para desarrollo. Solo escucha en este equipo (127.0.0.1).
+# Para producción usa docker-compose.prod.yml.
+name: finanzasapp
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: finanzas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta primero "npm run setup"}
+      POSTGRES_DB: finanzas
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finanzas -d finanzas -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

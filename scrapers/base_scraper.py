@@ -3,6 +3,7 @@ import os
 from enum import Enum
 from typing import List, Dict, Any
 from config import Config
+from parsing import safe_filename
 from playwright_stealth import Stealth
 
 class ScraperState(Enum):
@@ -61,17 +62,8 @@ class BaseScraper:
                     self.logger.info(f"Aceptando cookies con selector: {selector}")
                     element.click()
                     page.wait_for_timeout(1000)
-            except:
+            except Exception:
                 continue
-
-    def _clean_amount(self, amount_str: str) -> float:
-        cleaned = amount_str.replace("€", "").replace("EUR", "").strip()
-        cleaned = cleaned.replace(".", "").replace(",", ".")
-        try:
-            return float(cleaned)
-        except:
-            self.logger.warning(f"No se pudo convertir importe: {amount_str}")
-            return 0.0
 
     def _download_pdf(self, page, download_btn, identifier):
         self._set_state(ScraperState.DOWNLOAD)
@@ -79,9 +71,13 @@ class BaseScraper:
             with page.expect_download() as download_info:
                 download_btn.click()
             download = download_info.value
-            file_name = f"{self.compania}_{identifier.replace(' ', '_')}.pdf"
+            file_name = safe_filename(self.compania, identifier)
             file_path = os.path.join(self.download_dir, file_name)
             download.save_as(file_path)
+            with open(file_path, "rb") as file:
+                if b"%PDF-" not in file.read(1024):
+                    os.remove(file_path)
+                    raise ValueError("la web no ha devuelto un PDF")
             self.logger.info(f"✔ PDF guardado: {file_name}")
             return file_path
         except Exception as e:

@@ -1,27 +1,22 @@
-'use client'
+import type { ReactNode } from "react";
+import { AppDataProvider } from "@/components/app/data";
+import { Shell } from "@/components/app/shell";
+import { PlanNotice } from "@/components/app/plan-notice";
+import { getPlan } from "@/server/billing";
+import { getSession } from "@/server/context";
+import { pageContext } from "@/server/page";
+import { getAccounts, getCategories } from "@/server/queries";
 
-import Header from './layout/header/Header'
-import Sidebar from './layout/sidebar/Sidebar'
-
-export default function Layout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const ctx = await pageContext();
+  const [plan, session, accounts, categories] = await Promise.all([getPlan(ctx.userId), getSession(), getAccounts(ctx), getCategories(ctx)]);
   return (
-    <div className='flex w-full min-h-screen'>
-      <div className='page-wrapper flex w-full'>
-        {/* Header/sidebar */}
-        <div className='lg:block hidden'>
-          <Sidebar />
-        </div>
-        <div className='body-wrapper w-full bg-background'>
-          {/* Top Header  */}
-          <Header />
-          {/* Body Content  */}
-          <div className={`container mx-auto px-6 py-30`}>{children}</div>
-        </div>
-      </div>
-    </div>
-  )
+    <AppDataProvider value={{
+      baseCurrency: ctx.baseCurrency, today: ctx.today,
+      accounts: accounts.map(({ id, name, currency, type, scope, archived }) => ({ id, name, currency, type, scope, archived })),
+      categories: categories.map(({ id, name, kind, icon, color }) => ({ id, name, kind, icon, color })),
+    }}>
+      <Shell user={{ name: session!.user.name, email: session!.user.email }}><PlanNotice plan={plan} />{children}</Shell>
+    </AppDataProvider>
+  );
 }
