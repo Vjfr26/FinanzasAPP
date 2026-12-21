@@ -77,6 +77,7 @@ export function PreferencesForm({ baseCurrency, timeZone, reminders }: { baseCur
       <FormErrors value={errors}>
         <SelectField name="baseCurrency" label="Moneda principal" hint="Los totales se convierten a ella con el tipo del Banco Central Europeo." defaultValue={baseCurrency}><CurrencyOptions /></SelectField>
         <TimeZoneField defaultValue={timeZone} />
+        {reminders === null && <p role="status" className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">Los avisos por correo de lo que vence aún no están disponibles: falta configurar el envío de correos.</p>}
         {reminders !== null && <CheckField name="emailReminders" label="Avísame por correo de lo que vence" hint="Un resumen tres días antes de cada pago y cuando vence una factura o una cuota." defaultChecked={reminders} />}
       </FormErrors>
       <SubmitButton pending={pending}>Guardar</SubmitButton>

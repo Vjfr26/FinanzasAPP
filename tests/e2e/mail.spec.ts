@@ -38,6 +38,7 @@ test("con correo: confirmar la cuenta, recuperar la contraseña y activar los av
     await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
 
     await page.goto("/settings");
+    await expect(page.getByText("falta configurar el envío de correos")).toHaveCount(0);
     await page.getByLabel("Avísame por correo de lo que vence").check();
     await page.getByRole("button", { name: "Guardar" }).last().click();
     await expect(page.getByText("Preferencias guardadas")).toBeVisible();

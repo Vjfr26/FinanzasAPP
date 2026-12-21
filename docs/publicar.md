@@ -8,7 +8,9 @@ npm run datos
 
 Con el registro abierto, el correo es obligatorio.
 
-## 1. Correo
+> ⚠️ **Pendiente: el correo.** Se dejó para más adelante el 21/12/2026. Hasta configurarlo, la app no se puede publicar con el registro abierto ni con cobro: no arranca. En tu equipo funciona, pero los enlaces de los correos salen en la consola y Configuración avisa de que faltan los avisos por correo.
+
+## 1. Correo ⚠️ pendiente
 
 El dominio victecnology.com ya usa Google Workspace. Crea una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (pide tener activada la verificación en dos pasos) y dásela al asistente. A mano, en `.env.prod`:
 

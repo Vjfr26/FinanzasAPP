@@ -137,6 +137,9 @@ test("facturas: PDF, pago, API y aislamiento entre personas", async ({ page, bro
 test("verificación en dos pasos, cierre de sesión y borrado de la cuenta", async ({ page }) => {
   const email = await signUp(page);
   await page.goto("/settings");
+  // Sin correo configurado, Configuración avisa de que faltan los avisos por correo.
+  await expect(page.getByRole("status").filter({ hasText: "falta configurar el envío de correos" })).toBeVisible();
+  await expect(page.getByLabel("Avísame por correo de lo que vence")).toHaveCount(0);
   await page.getByRole("button", { name: "Activar" }).click();
   await page.getByLabel("Confirma tu contraseña").fill(PASSWORD);
   await page.getByRole("button", { name: "Continuar" }).click();

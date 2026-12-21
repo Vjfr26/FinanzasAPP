@@ -33,6 +33,9 @@ cp .env.example .env.prod && chmod 600 .env.prod
 
 Rellena al menos `DOMAIN`, `POSTGRES_PASSWORD` (`openssl rand -hex 32`), `BETTER_AUTH_SECRET` (`openssl rand -base64 48`) y `SMTP_URL`. Después:
 
+> ⚠️ **Pendiente: el correo (`SMTP_URL`).** Sin él, la app no arranca en público con el registro abierto o con cobro. Pasos en [docs/publicar.md](docs/publicar.md).
+
+
 ```bash
 docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
 ```
